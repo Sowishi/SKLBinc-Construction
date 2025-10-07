@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 import { Button, Card, Badge, Table, Modal, TextInput, Textarea, Select } from "flowbite-react";
-import { ArrowLeft, Plus, Edit, Trash2, Eye, Calendar, Users, DollarSign, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const AdminDashboard = () => {
@@ -106,8 +105,7 @@ const AdminDashboard = () => {
                 color="light"
                 className="text-white hover:bg-yellow-700"
               >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Landing
+                ← Back to Landing
               </Button>
             </Link>
             <h1 className="text-2xl font-bold text-white">SKLBinc Admin Dashboard</h1>
@@ -116,8 +114,7 @@ const AdminDashboard = () => {
             onClick={() => setShowAddProject(true)}
             className="bg-white text-yellow-600 hover:bg-yellow-50"
           >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Project
+            + Add Project
           </Button>
         </div>
       </div>
@@ -128,7 +125,7 @@ const AdminDashboard = () => {
           <Card className="bg-white shadow-lg">
             <div className="flex items-center">
               <div className="p-3 bg-blue-100 rounded-full">
-                <Calendar className="w-6 h-6 text-blue-600" />
+                <span className="text-2xl">📅</span>
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Active Projects</p>
@@ -140,7 +137,7 @@ const AdminDashboard = () => {
           <Card className="bg-white shadow-lg">
             <div className="flex items-center">
               <div className="p-3 bg-green-100 rounded-full">
-                <Users className="w-6 h-6 text-green-600" />
+                <span className="text-2xl">👥</span>
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Completed</p>
@@ -152,7 +149,7 @@ const AdminDashboard = () => {
           <Card className="bg-white shadow-lg">
             <div className="flex items-center">
               <div className="p-3 bg-yellow-100 rounded-full">
-                <DollarSign className="w-6 h-6 text-yellow-600" />
+                <span className="text-2xl">💰</span>
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Total Budget</p>
@@ -164,7 +161,7 @@ const AdminDashboard = () => {
           <Card className="bg-white shadow-lg">
             <div className="flex items-center">
               <div className="p-3 bg-red-100 rounded-full">
-                <AlertCircle className="w-6 h-6 text-red-600" />
+                <span className="text-2xl">⚠️</span>
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Total Spent</p>
@@ -226,13 +223,13 @@ const AdminDashboard = () => {
                       <Table.Cell>
                         <div className="flex space-x-2">
                           <Button size="sm" color="light" className="text-blue-600 hover:bg-blue-50">
-                            <Eye className="w-4 h-4" />
+                            👁️
                           </Button>
                           <Button size="sm" color="light" className="text-yellow-600 hover:bg-yellow-50">
-                            <Edit className="w-4 h-4" />
+                            ✏️
                           </Button>
                           <Button size="sm" color="light" className="text-red-600 hover:bg-red-50">
-                            <Trash2 className="w-4 h-4" />
+                            🗑️
                           </Button>
                         </div>
                       </Table.Cell>
