@@ -1,0 +1,53 @@
+/* Construction-themed custom styles */
+.construction-pattern {
+  background-image: 
+    linear-gradient(45deg, #fbbf24 25%, transparent 25%), 
+    linear-gradient(-45deg, #fbbf24 25%, transparent 25%), 
+    linear-gradient(45deg, transparent 75%, #fbbf24 75%), 
+    linear-gradient(-45deg, transparent 75%, #fbbf24 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  opacity: 0.1;
+}
+
+.construction-border {
+  border-image: linear-gradient(45deg, #fbbf24, #f59e0b, #fbbf24) 1;
+}
+
+/* Custom scrollbar for construction theme */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fef3c7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #f59e0b;
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d97706;
+}
+
+/* Construction-themed animations */
+@keyframes constructionPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.construction-pulse {
+  animation: constructionPulse 2s ease-in-out infinite;
+}
+
+/* Hard hat and construction icon styling */
+.construction-icon {
+  filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.1));
+  transition: transform 0.3s ease;
+}
+
+.construction-icon:hover {
+  transform: scale(1.1) rotate(5deg);
+}
