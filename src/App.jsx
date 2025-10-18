@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LandingPage from './components/LandingPage.jsx';
 import AdminDashboardFinal from './components/AdminDashboardFinal.jsx';
 import Login from './components/Login.jsx';
+import TestComponent from './components/TestComponent.jsx';
+import CodingProblem from './components/CodingProblem.jsx';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -29,6 +31,8 @@ function App() {
             )
           } 
         />
+        <Route path="/test" element={<TestComponent />} />
+        <Route path="/coding-problem" element={<CodingProblem />} />
       </Routes>
     </Router>
   )

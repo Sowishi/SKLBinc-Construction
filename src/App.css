@@ -51,3 +51,55 @@
 .construction-icon:hover {
   transform: scale(1.1) rotate(5deg);
 }
+
+/* Test component glowing effects */
+@keyframes glow {
+  0%, 100% { 
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.5),
+                0 0 40px rgba(239, 68, 68, 0.3),
+                0 0 60px rgba(239, 68, 68, 0.1);
+  }
+  50% { 
+    box-shadow: 0 0 30px rgba(239, 68, 68, 0.8),
+                0 0 60px rgba(239, 68, 68, 0.5),
+                0 0 90px rgba(239, 68, 68, 0.2);
+  }
+}
+
+.bg-gradient-radial {
+  background: radial-gradient(circle, var(--tw-gradient-stops));
+}
+
+.animation-delay-500 {
+  animation-delay: 0.5s;
+}
+
+.animation-delay-1000 {
+  animation-delay: 1s;
+}
+
+.animation-delay-1500 {
+  animation-delay: 1.5s;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+/* Glowing text effect */
+@keyframes textGlow {
+  0%, 100% { 
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5),
+                 0 0 20px rgba(255, 255, 255, 0.3),
+                 0 0 30px rgba(255, 255, 255, 0.1);
+  }
+  50% { 
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.8),
+                 0 0 40px rgba(255, 255, 255, 0.5),
+                 0 0 60px rgba(255, 255, 255, 0.2);
+  }
+}
+
+.text-glow {
+  animation: textGlow 2s ease-in-out infinite;
+}
