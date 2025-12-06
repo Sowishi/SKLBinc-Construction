@@ -34,61 +34,6 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
   const [showGreetingModal, setShowGreetingModal] = useState(true);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  // Sample data for construction projects
-  const [projects] = useState([
-    {
-      id: 1,
-      name: "Downtown Office Complex",
-      status: "In Progress",
-      progress: 65,
-      budget: 2500000,
-      spent: 1625000,
-      startDate: "2024-01-15",
-      endDate: "2024-08-30",
-      manager: "John Smith",
-      location: "123 Main St, Downtown",
-      priority: "High"
-    },
-    {
-      id: 2,
-      name: "Residential Tower A",
-      status: "Planning",
-      progress: 15,
-      budget: 1800000,
-      spent: 270000,
-      startDate: "2024-03-01",
-      endDate: "2024-12-15",
-      manager: "Sarah Johnson",
-      location: "456 Oak Ave, Midtown",
-      priority: "Medium"
-    },
-    {
-      id: 3,
-      name: "Shopping Mall Renovation",
-      status: "Completed",
-      progress: 100,
-      budget: 1200000,
-      spent: 1180000,
-      startDate: "2023-09-01",
-      endDate: "2024-02-28",
-      manager: "Mike Davis",
-      location: "789 Commerce Blvd, Uptown",
-      priority: "Low"
-    },
-    {
-      id: 4,
-      name: "Industrial Warehouse",
-      status: "On Hold",
-      progress: 30,
-      budget: 3200000,
-      spent: 960000,
-      startDate: "2023-11-01",
-      endDate: "2024-10-31",
-      manager: "Lisa Wilson",
-      location: "321 Industrial Park, Suburbs",
-      priority: "High"
-    }
-  ]);
 
 
   // Filter menu sections based on user role
@@ -125,6 +70,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
         {
           title: 'Management',
           items: [
+            { id: 'projects', label: 'Manage Projects', icon: FaHardHat },
             { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
             { id: 'employees', label: 'Manage Employee', icon: FaUsers },
             { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
@@ -149,14 +95,15 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
           { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }
         ]
       },
-      {
-        title: 'Management',
-        items: [
-          { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
-          { id: 'employees', label: 'Manage Employee', icon: FaUsers },
-          { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
-        ]
-      },
+        {
+          title: 'Management',
+          items: [
+            { id: 'projects', label: 'Manage Projects', icon: FaHardHat },
+            { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
+            { id: 'employees', label: 'Manage Employee', icon: FaUsers },
+            { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+          ]
+        },
       {
         title: 'Inventory Management',
         items: [
@@ -206,19 +153,19 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
     
     if (user?.role === 'Admin' && restrictedSectionsForAdmin.includes(activeSection)) {
       setActiveSection('dashboard');
-      return <Dashboard projects={projects} />;
+      return <Dashboard />;
     }
     
     if (user?.role === 'Warehouse In Charge' && restrictedSectionsForWarehouse.includes(activeSection)) {
       setActiveSection('dashboard');
-      return <Dashboard projects={projects} />;
+      return <Dashboard />;
     }
 
     switch (activeSection) {
       case 'transactions':
         // Super Admin and Warehouse In Charge can access
         if (user?.role !== 'Super Admin' && user?.role !== 'Warehouse In Charge') {
-          return <Dashboard projects={projects} />;
+          return <Dashboard />;
         }
         return <Transactions />;
       
@@ -226,26 +173,26 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
         return <Dashboard />;
       
       case 'projects':
-        return <Projects projects={projects} />;
+        return <Projects />;
       
       case 'employees':
         // Only Super Admin and Admin can access
         if (user?.role !== 'Super Admin' && user?.role !== 'Admin') {
-          return <Dashboard projects={projects} />;
+          return <Dashboard />;
         }
         return <Employees />;
       
       case 'attendance':
         // Only Super Admin and Admin can access
         if (user?.role !== 'Super Admin' && user?.role !== 'Admin') {
-          return <Dashboard projects={projects} />;
+          return <Dashboard />;
         }
         return <Attendance />;
       
       case 'payroll':
         // Only Super Admin and Admin can access
         if (user?.role !== 'Super Admin' && user?.role !== 'Admin') {
-          return <Dashboard projects={projects} />;
+          return <Dashboard />;
         }
         return <Payroll />;
       
@@ -258,7 +205,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
       case 'user-account':
         // Only Super Admin can access
         if (user?.role !== 'Super Admin') {
-          return <Dashboard projects={projects} />;
+          return <Dashboard />;
         }
         return <UserAccount />;
       
@@ -276,16 +223,16 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
         <div className="p-4 border-b" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              {sidebarOpen && (
+            {sidebarOpen && (
                 <>
                   <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain" />
-                  <h2 className="text-xl font-bold text-white">SKLBinc</h2>
+                <h2 className="text-xl font-bold text-white">SKLBinc</h2>
                 </>
               )}
               {!sidebarOpen && (
                 <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain mx-auto" />
               )}
-            </div>
+              </div>
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="text-white hover:text-yellow-200 transition-colors"
@@ -307,22 +254,22 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
                 </div>
               )}
               {section.items.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                    activeSection === item.id
+            <button
+              key={item.id}
+              onClick={() => setActiveSection(item.id)}
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                activeSection === item.id
                       ? 'text-white shadow-md'
                       : 'text-gray-300 hover:bg-white/10 hover:text-white'
-                  }`}
+              }`}
                   style={activeSection === item.id ? { backgroundColor: 'rgba(255, 255, 255, 0.15)' } : {}}
                   title={!sidebarOpen ? item.label : ''}
-                >
+            >
                   {React.createElement(item.icon, { className: "text-xl flex-shrink-0" })}
-                  {sidebarOpen && (
-                    <span className="font-medium">{item.label}</span>
-                  )}
-                </button>
+              {sidebarOpen && (
+                <span className="font-medium">{item.label}</span>
+              )}
+            </button>
               ))}
             </div>
           ))}
@@ -397,16 +344,16 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
                   <span>✉️</span>
                   <span>{user.email}</span>
                 </div>
-              </div>
+                </div>
               <button
                 onClick={() => setShowGreetingModal(false)}
                 className="w-full bg-yellow-600 text-white py-3 px-4 rounded-lg hover:bg-yellow-700 transition-colors font-medium"
               >
                 Get Started
               </button>
-            </div>
-          </div>
-        </div>
+                </div>
+                </div>
+                </div>
       )}
 
       {/* Logout Confirmation Modal */}
