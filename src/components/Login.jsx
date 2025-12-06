@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Button, Card, Label, TextInput, Alert } from "flowbite-react";
 import { Link } from 'react-router-dom';
+import logo from '../assets/logo.png';
 
 const Login = ({ onLogin }) => {
   const [credentials, setCredentials] = useState({
@@ -45,8 +46,10 @@ const Login = ({ onLogin }) => {
           <div className="p-8">
             {/* Header */}
             <div className="text-center mb-8">
-              <div className="text-6xl mb-4">🏗️</div>
-              <h1 className="text-3xl font-bold text-white text-gray-900 mb-2">SKLBinc Construction</h1>
+              <div className="flex justify-center mb-4">
+                <img src={logo} alt="SKLBinc Logo" className="h-16 w-16 object-contain" />
+              </div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">SKLBinc Construction</h1>
               <p className="text-gray-600">Admin Dashboard Login</p>
             </div>
 

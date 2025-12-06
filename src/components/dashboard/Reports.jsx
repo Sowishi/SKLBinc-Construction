@@ -3,7 +3,8 @@ import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../../firebase.js';
 import { FaFilePdf, FaDownload } from 'react-icons/fa';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import 'jspdf-autotable';
+import logo from '../../assets/logo.png';
 
 const Reports = () => {
   const [inventory, setInventory] = useState([]);
@@ -56,21 +57,53 @@ const Reports = () => {
     return inventory.filter(item => parseFloat(item.currentStock || 0) < 10);
   };
 
-  const exportToPDF = () => {
+  const exportToPDF = async () => {
     const doc = new jsPDF();
     const currentDate = new Date().toLocaleDateString();
+    const pageWidth = doc.internal.pageSize.width;
     
-    // Add header
+    // Convert logo to base64 and add to PDF
+    try {
+      const logoImg = new Image();
+      logoImg.crossOrigin = 'anonymous';
+      logoImg.src = logo;
+      
+      await new Promise((resolve, reject) => {
+        logoImg.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = logoImg.width;
+            canvas.height = logoImg.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(logoImg, 0, 0);
+            const imgData = canvas.toDataURL('image/png');
+            doc.addImage(imgData, 'PNG', pageWidth / 2 - 10, 10, 20, 20);
+          } catch (err) {
+            console.error('Error processing logo:', err);
+          }
+          resolve();
+        };
+        logoImg.onerror = reject;
+        // If already loaded
+        if (logoImg.complete) {
+          logoImg.onload();
+        }
+      });
+    } catch (error) {
+      console.error('Error loading logo:', error);
+    }
+    
+    // Add header text
     doc.setFontSize(20);
     doc.setTextColor(0, 0, 0);
-    doc.text('SKLBinc Construction', 105, 20, { align: 'center' });
+    doc.text('SKLBinc Construction', pageWidth / 2, 35, { align: 'center' });
     
     doc.setFontSize(16);
-    doc.text('Inventory Report', 105, 30, { align: 'center' });
+    doc.text('Inventory Report', pageWidth / 2, 43, { align: 'center' });
     
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text(`Generated on: ${currentDate}`, 105, 38, { align: 'center' });
+    doc.text(`Generated on: ${currentDate}`, pageWidth / 2, 50, { align: 'center' });
     
     // Prepare table data
     const tableData = inventory.map(item => [
@@ -82,10 +115,10 @@ const Reports = () => {
     ]);
 
     // Add table (centered with margins)
-    autoTable(doc, {
+    doc.autoTable({
       head: [['Materials', 'Unit', 'Current Stock', 'Price Per Unit', 'Total Value']],
       body: tableData,
-      startY: 45,
+      startY: 55,
       theme: 'striped',
       margin: { left: 14, right: 14 },
       headStyles: {
@@ -116,8 +149,6 @@ const Reports = () => {
       const estimatedPages = Math.ceil(tableData.length / rowsPerPage);
       finalY = 45 + (estimatedPages * 200);
     }
-    
-    const pageWidth = doc.internal.pageSize.width;
     
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);

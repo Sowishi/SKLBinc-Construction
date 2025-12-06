@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom';
+import logo from '../assets/logo.png';
 import Transactions from './dashboard/Transactions.jsx';
 import Dashboard from './dashboard/Dashboard.jsx';
 import Projects from './dashboard/Projects.jsx';
@@ -162,12 +163,17 @@ const AdminDashboardFinal = ({ onLogout }) => {
         {/* Sidebar Header */}
         <div className="p-4 border-b" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
           <div className="flex items-center justify-between">
-            {sidebarOpen && (
-              <div className="flex items-center space-x-2">
-                <FaHardHat className="text-2xl text-white" />
-                <h2 className="text-xl font-bold text-white">SKLBinc</h2>
-              </div>
-            )}
+            <div className="flex items-center space-x-2">
+              {sidebarOpen && (
+                <>
+                  <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain" />
+                  <h2 className="text-xl font-bold text-white">SKLBinc</h2>
+                </>
+              )}
+              {!sidebarOpen && (
+                <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain mx-auto" />
+              )}
+            </div>
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="text-white hover:text-yellow-200 transition-colors"

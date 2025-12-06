@@ -3,7 +3,8 @@ import { collection, getDocs, query, where, addDoc, updateDoc, doc } from 'fireb
 import { db } from '../../../firebase.js';
 import { FaSave, FaDollarSign, FaFilePdf, FaDownload } from 'react-icons/fa';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import 'jspdf-autotable';
+import logo from '../../assets/logo.png';
 
 const Payroll = () => {
   const [employees, setEmployees] = useState([]);
@@ -202,23 +203,54 @@ const Payroll = () => {
     }, 0).toFixed(2);
   };
 
-  const exportToPDF = () => {
+  const exportToPDF = async () => {
     const pdfDoc = new jsPDF();
     const currentDate = new Date().toLocaleDateString();
     const pageWidth = pdfDoc.internal.pageSize.width;
     
-    // Add header
+    // Convert logo to base64 and add to PDF
+    try {
+      const logoImg = new Image();
+      logoImg.crossOrigin = 'anonymous';
+      logoImg.src = logo;
+      
+      await new Promise((resolve, reject) => {
+        logoImg.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = logoImg.width;
+            canvas.height = logoImg.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(logoImg, 0, 0);
+            const imgData = canvas.toDataURL('image/png');
+            pdfDoc.addImage(imgData, 'PNG', pageWidth / 2 - 10, 10, 20, 20);
+          } catch (err) {
+            console.error('Error processing logo:', err);
+          }
+          resolve();
+        };
+        logoImg.onerror = reject;
+        // If already loaded
+        if (logoImg.complete) {
+          logoImg.onload();
+        }
+      });
+    } catch (error) {
+      console.error('Error loading logo:', error);
+    }
+    
+    // Add header text
     pdfDoc.setFontSize(20);
     pdfDoc.setTextColor(0, 0, 0);
-    pdfDoc.text('SKLBinc Construction', pageWidth / 2, 20, { align: 'center' });
+    pdfDoc.text('SKLBinc Construction', pageWidth / 2, 35, { align: 'center' });
     
     pdfDoc.setFontSize(16);
-    pdfDoc.text('Payroll Report', pageWidth / 2, 30, { align: 'center' });
+    pdfDoc.text('Payroll Report', pageWidth / 2, 43, { align: 'center' });
     
     pdfDoc.setFontSize(10);
     pdfDoc.setTextColor(100, 100, 100);
-    pdfDoc.text(`Period: ${new Date(payrollPeriod.startDate).toLocaleDateString()} - ${new Date(payrollPeriod.endDate).toLocaleDateString()}`, pageWidth / 2, 36, { align: 'center' });
-    pdfDoc.text(`Generated on: ${currentDate}`, pageWidth / 2, 42, { align: 'center' });
+    pdfDoc.text(`Period: ${new Date(payrollPeriod.startDate).toLocaleDateString()} - ${new Date(payrollPeriod.endDate).toLocaleDateString()}`, pageWidth / 2, 49, { align: 'center' });
+    pdfDoc.text(`Generated on: ${currentDate}`, pageWidth / 2, 55, { align: 'center' });
     
     // Prepare table data
     const tableData = employees
@@ -240,10 +272,10 @@ const Payroll = () => {
       });
 
     // Add table
-    autoTable(pdfDoc, {
+    pdfDoc.autoTable({
       head: [['Employee Name', 'Rate/Hr', 'RT', 'OT', 'HH', 'Total Hrs', 'Regular Pay', 'OT Pay', 'Total Pay']],
       body: tableData,
-      startY: 48,
+      startY: 60,
       theme: 'striped',
       headStyles: {
         fillColor: [234, 179, 8], // Yellow color
@@ -268,13 +300,13 @@ const Payroll = () => {
     });
 
     // Add summary section
-    let finalY = 60;
+    let finalY = 70;
     if (pdfDoc.lastAutoTable && pdfDoc.lastAutoTable.finalY) {
       finalY = pdfDoc.lastAutoTable.finalY + 10;
     } else {
       const rowsPerPage = 20;
       const estimatedPages = Math.ceil(tableData.length / rowsPerPage);
-      finalY = 48 + (estimatedPages * 200);
+      finalY = 60 + (estimatedPages * 200);
     }
     
     pdfDoc.setFontSize(12);

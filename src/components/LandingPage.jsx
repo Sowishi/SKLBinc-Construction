@@ -2,6 +2,7 @@ import React from 'react'
 import { Button, Navbar, NavbarBrand, NavbarCollapse, NavbarLink, NavbarToggle, Card, Badge } from "flowbite-react";
 import { Link } from 'react-router-dom';
 import bgImage from '../assets/bg.jpg';
+import logo from '../assets/logo.png';
 
 const LandingPage = () => {
   return (
@@ -22,10 +23,12 @@ const LandingPage = () => {
         {/* Navigation */}
         <Navbar className="bg-white/95 backdrop-blur-sm shadow-lg sticky top-0 z-50 border-b border-gray-200">
           <NavbarBrand href="#" className="ml-4">
-            <span className="self-center text-white whitespace-nowrap text-2xl font-bold text-gray-900 flex items-center">
-              <span className="text-3xl mr-2">🏗️</span>
-              SKLBinc Construction
-            </span>
+            <div className="flex items-center space-x-2">
+              <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain" />
+              <span className="self-center whitespace-nowrap text-2xl font-bold text-gray-900">
+                SKLBinc Construction
+              </span>
+            </div>
           </NavbarBrand>
           <NavbarToggle />
           <NavbarCollapse className="mr-4">
@@ -56,6 +59,9 @@ const LandingPage = () => {
         <section className="relative py-32 px-4 z-10">
           <div className="max-w-7xl mx-auto">
             <div className="text-center">
+              <div className="flex justify-center mb-6">
+                <img src={logo} alt="SKLBinc Logo" className="h-20 w-20 md:h-24 md:w-24 object-contain" />
+              </div>
               <Badge color="warning" size="lg" className="mb-6 text-lg px-4 py-2">
                 Professional Construction Services
               </Badge>
@@ -255,6 +261,10 @@ const LandingPage = () => {
       {/* Footer */}
       <footer className="bg-black text-white py-8">
         <div className="max-w-7xl mx-auto px-4 text-center">
+          <div className="flex items-center justify-center space-x-2 mb-4">
+            <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain" />
+            <span className="text-lg font-bold">SKLBinc Construction</span>
+          </div>
           <p>&copy; 2024 SKLBinc Construction. All rights reserved.</p>
         </div>
       </footer>

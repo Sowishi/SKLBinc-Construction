@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Button, Card, Badge, Table, Modal, TextInput, Textarea, Select } from "flowbite-react";
 import { Link } from 'react-router-dom';
+import logo from '../assets/logo.png';
 
 const AdminDashboard = () => {
   const [showAddProject, setShowAddProject] = useState(false);
@@ -108,7 +109,10 @@ const AdminDashboard = () => {
                 ← Back to Landing
               </Button>
             </Link>
-            <h1 className="text-2xl font-bold text-white">SKLBinc Admin Dashboard</h1>
+            <div className="flex items-center space-x-2">
+              <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain" />
+              <h1 className="text-2xl font-bold text-white">SKLBinc Admin Dashboard</h1>
+            </div>
           </div>
           <Button
             onClick={() => setShowAddProject(true)}
