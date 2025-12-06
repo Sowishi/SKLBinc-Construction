@@ -17,7 +17,10 @@ import {
   FaHome,
   FaSignOutAlt,
   FaChevronLeft,
-  FaChevronRight
+  FaChevronRight,
+  FaWarehouse,
+  FaFileAlt,
+  FaUserCircle
 } from 'react-icons/fa';
 
 const AdminDashboardFinal = ({ onLogout }) => {
@@ -113,17 +116,41 @@ const AdminDashboardFinal = ({ onLogout }) => {
   const activeProjects = projects.filter(p => p.status === 'In Progress').length;
   const completedProjects = projects.filter(p => p.status === 'Completed').length;
 
-  // Sidebar menu items
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard Overview', icon: FaChartBar },
-    { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard },
-    { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
-    { id: 'projects', label: 'Manage Projects', icon: FaHardHat },
-    { id: 'employees', label: 'Manage Employee', icon: FaUsers },
-    { id: 'biometric', label: 'Import Biometric Logs', icon: FaMobileAlt },
-    { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
-    { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
+  // Sidebar menu structure with sections
+  const menuSections = [
+    {
+      title: 'Menu',
+      items: [
+        { id: 'dashboard', label: 'Dashboard', icon: FaChartBar },
+        { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }
+      ]
+    },
+    {
+      title: 'Management',
+      items: [
+        { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
+        { id: 'employees', label: 'Manage Employee', icon: FaUsers },
+        { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+        { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
+      ]
+    },
+    {
+      title: 'Inventory Management',
+      items: [
+        { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
+        { id: 'reports', label: 'Generate Reports', icon: FaFileAlt }
+      ]
+    },
+    {
+      title: 'Manage Users',
+      items: [
+        { id: 'user-account', label: 'User Account', icon: FaUserCircle }
+      ]
+    }
   ];
+
+  // Flattened menu items for finding active section
+  const allMenuItems = menuSections.flatMap(section => section.items);
 
   // Render content based on active section
   const renderContent = () => {
@@ -308,7 +335,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
               <FaHardHat className="text-6xl text-gray-400" />
             </div>
             <h3 className="text-2xl font-bold text-gray-800 mb-2">
-              {menuItems.find(item => item.id === activeSection)?.label}
+              {allMenuItems.find(item => item.id === activeSection)?.label}
             </h3>
             <p className="text-gray-600">This section is under development. Coming soon!</p>
           </div>
@@ -339,23 +366,35 @@ const AdminDashboardFinal = ({ onLogout }) => {
         </div>
 
         {/* Sidebar Menu */}
-        <nav className="flex-1 p-4 space-y-2">
-          {menuItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveSection(item.id)}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-                activeSection === item.id
-                  ? 'text-white shadow-md'
-                  : 'text-gray-300 hover:bg-white/10 hover:text-white'
-              }`}
-              style={activeSection === item.id ? { backgroundColor: 'rgba(255, 255, 255, 0.15)' } : {}}
-            >
-              {React.createElement(item.icon, { className: "text-xl" })}
+        <nav className="flex-1 p-4 space-y-4 overflow-y-auto">
+          {menuSections.map((section, sectionIndex) => (
+            <div key={sectionIndex} className="space-y-2">
               {sidebarOpen && (
-                <span className="font-medium">{item.label}</span>
+                <div className="px-4 py-2">
+                  <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                    {section.title}
+                  </h3>
+                </div>
               )}
-            </button>
+              {section.items.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                    activeSection === item.id
+                      ? 'text-white shadow-md'
+                      : 'text-gray-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                  style={activeSection === item.id ? { backgroundColor: 'rgba(255, 255, 255, 0.15)' } : {}}
+                  title={!sidebarOpen ? item.label : ''}
+                >
+                  {React.createElement(item.icon, { className: "text-xl flex-shrink-0" })}
+                  {sidebarOpen && (
+                    <span className="font-medium">{item.label}</span>
+                  )}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -385,7 +424,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
         <div className="bg-yellow-400 shadow-sm border-b border-gray-200 px-6 py-4">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-bold text-white">
-              {menuItems.find(item => item.id === activeSection)?.label}
+              {allMenuItems.find(item => item.id === activeSection)?.label}
             </h1>
             <div className="flex items-center space-x-4">
               <div className="text-sm text-white/90">
