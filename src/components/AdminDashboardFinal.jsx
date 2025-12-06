@@ -32,6 +32,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showGreetingModal, setShowGreetingModal] = useState(true);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   // Sample data for construction projects
   const [projects] = useState([
@@ -92,13 +93,60 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
 
   // Filter menu sections based on user role
   const getMenuSections = () => {
+    // Warehouse In Charge: Only Dashboard, Transactions, Inventory, Reports
+    if (user?.role === 'Warehouse In Charge') {
+      return [
+        {
+          title: 'Menu',
+          items: [
+            { id: 'dashboard', label: 'Dashboard', icon: FaChartBar },
+            { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }
+          ]
+        },
+        {
+          title: 'Inventory Management',
+          items: [
+            { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
+            { id: 'reports', label: 'Generate Reports', icon: FaFileAlt }
+          ]
+        }
+      ];
+    }
+
+    // Admin: Dashboard + Management + Inventory (no Transactions, no Users)
+    if (user?.role === 'Admin') {
+      return [
+        {
+          title: 'Menu',
+          items: [
+            { id: 'dashboard', label: 'Dashboard', icon: FaChartBar }
+          ]
+        },
+        {
+          title: 'Management',
+          items: [
+            { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
+            { id: 'employees', label: 'Manage Employee', icon: FaUsers },
+            { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+          ]
+        },
+        {
+          title: 'Inventory Management',
+          items: [
+            { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
+            { id: 'reports', label: 'Generate Reports', icon: FaFileAlt }
+          ]
+        }
+      ];
+    }
+
+    // Super Admin: All sections
     const baseSections = [
       {
         title: 'Menu',
         items: [
           { id: 'dashboard', label: 'Dashboard', icon: FaChartBar },
-          // Only show In/Out Transactions for Super Admin
-          ...(user?.role === 'Super Admin' ? [{ id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }] : [])
+          { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }
         ]
       },
       {
@@ -119,14 +167,12 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
     ];
 
     // Only show Manage Users section for Super Admin
-    if (user?.role === 'Super Admin') {
-      baseSections.push({
-        title: 'Manage Users',
-        items: [
-          { id: 'user-account', label: 'User Account', icon: FaUserCircle }
-        ]
-      });
-    }
+    baseSections.push({
+      title: 'Manage Users',
+      items: [
+        { id: 'user-account', label: 'User Account', icon: FaUserCircle }
+      ]
+    });
 
     return baseSections;
   };
@@ -136,30 +182,42 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
   // Flattened menu items for finding active section
   const allMenuItems = menuSections.flatMap(section => section.items);
   
-  // Ensure Admin users start at dashboard if they're on a restricted section
+  // Ensure users start at dashboard if they're on a restricted section
   useEffect(() => {
-    if (user?.role === 'Admin' && (activeSection === 'transactions' || activeSection === 'user-account')) {
+    if (!user) return;
+    
+    const restrictedSectionsForAdmin = ['transactions', 'user-account'];
+    const restrictedSectionsForWarehouse = ['payroll', 'employees', 'attendance', 'user-account'];
+    
+    if (user.role === 'Admin' && restrictedSectionsForAdmin.includes(activeSection)) {
+      setActiveSection('dashboard');
+    }
+    
+    if (user.role === 'Warehouse In Charge' && restrictedSectionsForWarehouse.includes(activeSection)) {
       setActiveSection('dashboard');
     }
   }, [user, activeSection]);
 
   // Render content based on active section
   const renderContent = () => {
-    // Check if Admin is trying to access restricted sections
-    if (user?.role === 'Admin') {
-      if (activeSection === 'transactions' || activeSection === 'user-account') {
-        // Redirect Admin users to dashboard if they try to access restricted sections
-        if (activeSection !== 'dashboard') {
-          setActiveSection('dashboard');
-          return <Dashboard projects={projects} />;
-        }
-      }
+    // Check role-based access restrictions
+    const restrictedSectionsForAdmin = ['transactions', 'user-account'];
+    const restrictedSectionsForWarehouse = ['payroll', 'employees', 'attendance', 'user-account'];
+    
+    if (user?.role === 'Admin' && restrictedSectionsForAdmin.includes(activeSection)) {
+      setActiveSection('dashboard');
+      return <Dashboard projects={projects} />;
+    }
+    
+    if (user?.role === 'Warehouse In Charge' && restrictedSectionsForWarehouse.includes(activeSection)) {
+      setActiveSection('dashboard');
+      return <Dashboard projects={projects} />;
     }
 
     switch (activeSection) {
       case 'transactions':
-        // Only Super Admin can access
-        if (user?.role !== 'Super Admin') {
+        // Super Admin and Warehouse In Charge can access
+        if (user?.role !== 'Super Admin' && user?.role !== 'Warehouse In Charge') {
           return <Dashboard projects={projects} />;
         }
         return <Transactions />;
@@ -171,12 +229,24 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
         return <Projects projects={projects} />;
       
       case 'employees':
+        // Only Super Admin and Admin can access
+        if (user?.role !== 'Super Admin' && user?.role !== 'Admin') {
+          return <Dashboard projects={projects} />;
+        }
         return <Employees />;
       
       case 'attendance':
+        // Only Super Admin and Admin can access
+        if (user?.role !== 'Super Admin' && user?.role !== 'Admin') {
+          return <Dashboard projects={projects} />;
+        }
         return <Attendance />;
       
       case 'payroll':
+        // Only Super Admin and Admin can access
+        if (user?.role !== 'Super Admin' && user?.role !== 'Admin') {
+          return <Dashboard projects={projects} />;
+        }
         return <Payroll />;
       
       case 'inventory':
@@ -268,7 +338,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
               </button>
             </Link>
             <button
-              onClick={onLogout}
+              onClick={() => setShowLogoutModal(true)}
               className="w-full flex items-center space-x-3 px-4 py-3 text-red-300 hover:bg-red-600 hover:text-white rounded-lg transition-all duration-200"
             >
               <FaSignOutAlt className="text-xl" />
@@ -334,6 +404,46 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
               >
                 Get Started
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 transform transition-all">
+            <div className="p-6">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+                  <FaSignOutAlt className="text-3xl text-red-600" />
+                </div>
+              </div>
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">
+                  Confirm Logout
+                </h2>
+                <p className="text-gray-600">
+                  Are you sure you want to log out?
+                </p>
+              </div>
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => setShowLogoutModal(false)}
+                  className="flex-1 bg-gray-200 text-gray-800 py-3 px-4 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setShowLogoutModal(false);
+                    onLogout();
+                  }}
+                  className="flex-1 bg-red-600 text-white py-3 px-4 rounded-lg hover:bg-red-700 transition-colors font-medium"
+                >
+                  Logout
+                </button>
+              </div>
             </div>
           </div>
         </div>
