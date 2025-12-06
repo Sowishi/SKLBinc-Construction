@@ -223,7 +223,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
         return <Transactions />;
       
       case 'dashboard':
-        return <Dashboard projects={projects} />;
+        return <Dashboard />;
       
       case 'projects':
         return <Projects projects={projects} />;
@@ -351,17 +351,17 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
         {/* Top Header */}
-        <div className="bg-yellow-400 shadow-sm border-b border-gray-200 px-6 py-4">
+        <div className="bg-yellow-200 shadow-sm border-b border-gray-200 px-6 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-black">
               {allMenuItems.find(item => item.id === activeSection)?.label}
             </h1>
             <div className="flex items-center space-x-4">
               <div className="text-right">
-                <div className="text-sm text-white/90 font-medium">
+                <div className="text-sm text-black font-medium">
                   Welcome back, {user?.fullName || user?.username || 'User'}
                 </div>
-                <div className="text-xs text-white/80">
+                <div className="text-xs text-gray-800">
                   {user?.role || 'Admin'}
                 </div>
               </div>
