@@ -5,6 +5,7 @@ import Dashboard from './dashboard/Dashboard.jsx';
 import Projects from './dashboard/Projects.jsx';
 import Employees from './dashboard/Employees.jsx';
 import Attendance from './dashboard/Attendance.jsx';
+import Payroll from './dashboard/Payroll.jsx';
 import DefaultSection from './dashboard/DefaultSection.jsx';
 import { 
   FaChartBar, 
@@ -137,6 +138,9 @@ const AdminDashboardFinal = ({ onLogout }) => {
       
       case 'attendance':
         return <Attendance />;
+      
+      case 'payroll':
+        return <Payroll />;
       
       default:
         const currentSection = allMenuItems.find(item => item.id === activeSection);
