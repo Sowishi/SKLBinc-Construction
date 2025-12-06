@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import Transactions from './dashboard/Transactions.jsx';
@@ -90,45 +90,78 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
   ]);
 
 
-  // Sidebar menu structure with sections
-  const menuSections = [
-    {
-      title: 'Menu',
-      items: [
-        { id: 'dashboard', label: 'Dashboard', icon: FaChartBar },
-        { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }
-      ]
-    },
-    {
-      title: 'Management',
-      items: [
-        { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
-        { id: 'employees', label: 'Manage Employee', icon: FaUsers },
-        { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
-      ]
-    },
-    {
-      title: 'Inventory Management',
-      items: [
-        { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
-        { id: 'reports', label: 'Generate Reports', icon: FaFileAlt }
-      ]
-    },
-    {
-      title: 'Manage Users',
-      items: [
-        { id: 'user-account', label: 'User Account', icon: FaUserCircle }
-      ]
+  // Filter menu sections based on user role
+  const getMenuSections = () => {
+    const baseSections = [
+      {
+        title: 'Menu',
+        items: [
+          { id: 'dashboard', label: 'Dashboard', icon: FaChartBar },
+          // Only show In/Out Transactions for Super Admin
+          ...(user?.role === 'Super Admin' ? [{ id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard }] : [])
+        ]
+      },
+      {
+        title: 'Management',
+        items: [
+          { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
+          { id: 'employees', label: 'Manage Employee', icon: FaUsers },
+          { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+        ]
+      },
+      {
+        title: 'Inventory Management',
+        items: [
+          { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
+          { id: 'reports', label: 'Generate Reports', icon: FaFileAlt }
+        ]
+      }
+    ];
+
+    // Only show Manage Users section for Super Admin
+    if (user?.role === 'Super Admin') {
+      baseSections.push({
+        title: 'Manage Users',
+        items: [
+          { id: 'user-account', label: 'User Account', icon: FaUserCircle }
+        ]
+      });
     }
-  ];
+
+    return baseSections;
+  };
+
+  const menuSections = getMenuSections();
 
   // Flattened menu items for finding active section
   const allMenuItems = menuSections.flatMap(section => section.items);
+  
+  // Ensure Admin users start at dashboard if they're on a restricted section
+  useEffect(() => {
+    if (user?.role === 'Admin' && (activeSection === 'transactions' || activeSection === 'user-account')) {
+      setActiveSection('dashboard');
+    }
+  }, [user, activeSection]);
 
   // Render content based on active section
   const renderContent = () => {
+    // Check if Admin is trying to access restricted sections
+    if (user?.role === 'Admin') {
+      if (activeSection === 'transactions' || activeSection === 'user-account') {
+        // Redirect Admin users to dashboard if they try to access restricted sections
+        if (activeSection !== 'dashboard') {
+          setActiveSection('dashboard');
+          return <Dashboard projects={projects} />;
+        }
+      }
+    }
+
     switch (activeSection) {
       case 'transactions':
+        // Only Super Admin can access
+        if (user?.role !== 'Super Admin') {
+          return <Dashboard projects={projects} />;
+        }
         return <Transactions />;
       
       case 'dashboard':
@@ -153,6 +186,10 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
         return <Reports />;
       
       case 'user-account':
+        // Only Super Admin can access
+        if (user?.role !== 'Super Admin') {
+          return <Dashboard projects={projects} />;
+        }
         return <UserAccount />;
       
       default:
