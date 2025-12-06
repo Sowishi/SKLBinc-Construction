@@ -1,5 +1,24 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom';
+import { 
+  FaChartBar, 
+  FaCreditCard, 
+  FaDollarSign, 
+  FaHardHat, 
+  FaUsers, 
+  FaMobileAlt, 
+  FaClock, 
+  FaCalendar,
+  FaCalendarAlt,
+  FaExclamationTriangle,
+  FaEye,
+  FaEdit,
+  FaTrash,
+  FaHome,
+  FaSignOutAlt,
+  FaChevronLeft,
+  FaChevronRight
+} from 'react-icons/fa';
 
 const AdminDashboardFinal = ({ onLogout }) => {
   const [showAddProject, setShowAddProject] = useState(false);
@@ -96,14 +115,14 @@ const AdminDashboardFinal = ({ onLogout }) => {
 
   // Sidebar menu items
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard Overview', icon: '📊' },
-    { id: 'transactions', label: 'In/Out Transactions', icon: '💳' },
-    { id: 'payroll', label: 'Manage Payroll', icon: '💰' },
-    { id: 'projects', label: 'Manage Projects', icon: '🏗️' },
-    { id: 'employees', label: 'Manage Employee', icon: '👥' },
-    { id: 'biometric', label: 'Import Biometric Logs', icon: '📱' },
-    { id: 'attendance', label: 'Manage Attendance', icon: '⏰' },
-    { id: 'holidays', label: 'Manage Holidays', icon: '📅' }
+    { id: 'dashboard', label: 'Dashboard Overview', icon: FaChartBar },
+    { id: 'transactions', label: 'In/Out Transactions', icon: FaCreditCard },
+    { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
+    { id: 'projects', label: 'Manage Projects', icon: FaHardHat },
+    { id: 'employees', label: 'Manage Employee', icon: FaUsers },
+    { id: 'biometric', label: 'Import Biometric Logs', icon: FaMobileAlt },
+    { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+    { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
   ];
 
   // Render content based on active section
@@ -117,7 +136,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
               <div className="bg-white shadow-lg rounded-lg p-6">
                 <div className="flex items-center">
                   <div className="p-3 bg-blue-100 rounded-full">
-                    <span className="text-2xl">📅</span>
+                    <FaCalendarAlt className="text-2xl text-blue-600" />
                   </div>
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Active Projects</p>
@@ -129,7 +148,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
               <div className="bg-white shadow-lg rounded-lg p-6">
                 <div className="flex items-center">
                   <div className="p-3 bg-green-100 rounded-full">
-                    <span className="text-2xl">👥</span>
+                    <FaUsers className="text-2xl text-green-600" />
                   </div>
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Completed</p>
@@ -141,7 +160,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
               <div className="bg-white shadow-lg rounded-lg p-6">
                 <div className="flex items-center">
                   <div className="p-3 bg-yellow-100 rounded-full">
-                    <span className="text-2xl">💰</span>
+                    <FaDollarSign className="text-2xl text-yellow-600" />
                   </div>
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Total Budget</p>
@@ -153,7 +172,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
               <div className="bg-white shadow-lg rounded-lg p-6">
                 <div className="flex items-center">
                   <div className="p-3 bg-red-100 rounded-full">
-                    <span className="text-2xl">⚠️</span>
+                    <FaExclamationTriangle className="text-2xl text-red-600" />
                   </div>
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Total Spent</p>
@@ -263,13 +282,13 @@ const AdminDashboardFinal = ({ onLogout }) => {
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex space-x-2">
                             <button className="text-blue-600 hover:text-blue-900">
-                              👁️
+                              <FaEye className="text-lg" />
                             </button>
                             <button className="text-yellow-600 hover:text-yellow-900">
-                              ✏️
+                              <FaEdit className="text-lg" />
                             </button>
                             <button className="text-red-600 hover:text-red-900">
-                              🗑️
+                              <FaTrash className="text-lg" />
                             </button>
                           </div>
                         </td>
@@ -285,7 +304,9 @@ const AdminDashboardFinal = ({ onLogout }) => {
       default:
         return (
           <div className="bg-white shadow-lg rounded-lg p-8 text-center">
-            <div className="text-6xl mb-4">🚧</div>
+            <div className="flex justify-center mb-4">
+              <FaHardHat className="text-6xl text-gray-400" />
+            </div>
             <h3 className="text-2xl font-bold text-gray-800 mb-2">
               {menuItems.find(item => item.id === activeSection)?.label}
             </h3>
@@ -298,13 +319,13 @@ const AdminDashboardFinal = ({ onLogout }) => {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
-      <div className={`${sidebarOpen ? 'w-64' : 'w-16'} bg-yellow-600 shadow-lg transition-all duration-300 flex flex-col`}>
+      <div className={`${sidebarOpen ? 'w-64' : 'w-16'} shadow-lg transition-all duration-300 flex flex-col`} style={{ backgroundColor: '#101924' }}>
         {/* Sidebar Header */}
-        <div className="p-4 border-b border-yellow-500">
+        <div className="p-4 border-b" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
           <div className="flex items-center justify-between">
             {sidebarOpen && (
               <div className="flex items-center space-x-2">
-                <span className="text-2xl">🏗️</span>
+                <FaHardHat className="text-2xl text-white" />
                 <h2 className="text-xl font-bold text-white">SKLBinc</h2>
               </div>
             )}
@@ -312,7 +333,7 @@ const AdminDashboardFinal = ({ onLogout }) => {
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="text-white hover:text-yellow-200 transition-colors"
             >
-              {sidebarOpen ? '◀' : '▶'}
+              {sidebarOpen ? <FaChevronLeft className="text-lg" /> : <FaChevronRight className="text-lg" />}
             </button>
           </div>
         </div>
@@ -325,11 +346,12 @@ const AdminDashboardFinal = ({ onLogout }) => {
               onClick={() => setActiveSection(item.id)}
               className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
                 activeSection === item.id
-                  ? 'bg-yellow-500 text-white shadow-md'
-                  : 'text-yellow-100 hover:bg-yellow-500 hover:text-white'
+                  ? 'text-white shadow-md'
+                  : 'text-gray-300 hover:bg-white/10 hover:text-white'
               }`}
+              style={activeSection === item.id ? { backgroundColor: 'rgba(255, 255, 255, 0.15)' } : {}}
             >
-              <span className="text-xl">{item.icon}</span>
+              {React.createElement(item.icon, { className: "text-xl" })}
               {sidebarOpen && (
                 <span className="font-medium">{item.label}</span>
               )}
@@ -338,19 +360,19 @@ const AdminDashboardFinal = ({ onLogout }) => {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-4 border-t border-yellow-500">
+        <div className="p-4 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.1)' }}>
           <div className="space-y-2">
             <Link to="/">
-              <button className="w-full flex items-center space-x-3 px-4 py-3 text-yellow-100 hover:bg-yellow-500 hover:text-white rounded-lg transition-all duration-200">
-                <span className="text-xl">🏠</span>
+              <button className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white rounded-lg transition-all duration-200 hover:bg-white/10">
+                <FaHome className="text-xl" />
                 {sidebarOpen && <span className="font-medium">Back to Landing</span>}
               </button>
             </Link>
             <button
               onClick={onLogout}
-              className="w-full flex items-center space-x-3 px-4 py-3 text-red-200 hover:bg-red-600 hover:text-white rounded-lg transition-all duration-200"
+              className="w-full flex items-center space-x-3 px-4 py-3 text-red-300 hover:bg-red-600 hover:text-white rounded-lg transition-all duration-200"
             >
-              <span className="text-xl">🚪</span>
+              <FaSignOutAlt className="text-xl" />
               {sidebarOpen && <span className="font-medium">Logout</span>}
             </button>
           </div>
@@ -360,16 +382,16 @@ const AdminDashboardFinal = ({ onLogout }) => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
         {/* Top Header */}
-        <div className="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+        <div className="bg-yellow-400 shadow-sm border-b border-gray-200 px-6 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-800">
+            <h1 className="text-2xl font-bold text-white">
               {menuItems.find(item => item.id === activeSection)?.label}
             </h1>
             <div className="flex items-center space-x-4">
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-white/90">
                 Welcome back, Admin
               </div>
-              <div className="w-8 h-8 bg-yellow-600 rounded-full flex items-center justify-center text-white font-semibold">
+              <div className="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center text-white font-semibold">
                 A
               </div>
             </div>
