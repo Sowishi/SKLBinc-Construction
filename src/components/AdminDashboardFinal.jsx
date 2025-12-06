@@ -28,9 +28,10 @@ import {
   FaUserCircle
 } from 'react-icons/fa';
 
-const AdminDashboardFinal = ({ onLogout }) => {
+const AdminDashboardFinal = ({ onLogout, user }) => {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [showGreetingModal, setShowGreetingModal] = useState(true);
 
   // Sample data for construction projects
   const [projects] = useState([
@@ -249,11 +250,16 @@ const AdminDashboardFinal = ({ onLogout }) => {
               {allMenuItems.find(item => item.id === activeSection)?.label}
             </h1>
             <div className="flex items-center space-x-4">
-              <div className="text-sm text-white/90">
-                Welcome back, Admin
+              <div className="text-right">
+                <div className="text-sm text-white/90 font-medium">
+                  Welcome back, {user?.fullName || user?.username || 'User'}
+                </div>
+                <div className="text-xs text-white/80">
+                  {user?.role || 'Admin'}
+                </div>
               </div>
-              <div className="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center text-white font-semibold">
-                A
+              <div className="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                {(user?.fullName || user?.username || 'A').charAt(0).toUpperCase()}
               </div>
             </div>
           </div>
@@ -264,6 +270,37 @@ const AdminDashboardFinal = ({ onLogout }) => {
           {renderContent()}
         </div>
       </div>
+
+      {/* Greeting Modal */}
+      {showGreetingModal && user && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 transform transition-all">
+            <div className="p-6">
+              <div className="flex justify-center mb-4">
+                <img src={logo} alt="SKLBinc Logo" className="h-16 w-16 object-contain" />
+              </div>
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">
+                  Welcome back, {user.fullName || user.username}!
+                </h2>
+                <p className="text-gray-600 mb-4">
+                  You are logged in as <span className="font-semibold text-blue-600">{user.role}</span>
+                </p>
+                <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
+                  <span>✉️</span>
+                  <span>{user.email}</span>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowGreetingModal(false)}
+                className="w-full bg-yellow-600 text-white py-3 px-4 rounded-lg hover:bg-yellow-700 transition-colors font-medium"
+              >
+                Get Started
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

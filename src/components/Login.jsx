@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { Button, Card, Label, TextInput, Alert } from "flowbite-react";
 import { Link } from 'react-router-dom';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '../../firebase.js';
 import logo from '../assets/logo.png';
 
 const Login = ({ onLogin }) => {
@@ -16,15 +18,50 @@ const Login = ({ onLogin }) => {
     setIsLoading(true);
     setError('');
 
-    // Simple authentication - in a real app, this would be an API call
-    setTimeout(() => {
-      if (credentials.username === 'admin' && credentials.password === 'admin123') {
-        onLogin(true);
-      } else {
+    try {
+      // Query Firestore for user with matching username
+      const usersRef = collection(db, 'users');
+      const q = query(usersRef, where('email', '==', credentials.username.trim()));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        setError('Invalid email or password');
+        setIsLoading(false);
+        return;
+      }
+
+      // Get the first matching user
+      const userDoc = querySnapshot.docs[0];
+      const userData = {
+        id: userDoc.id,
+        ...userDoc.data()
+      };
+
+      // Check if user is active
+      if (userData.status !== 'Active') {
+        setError('Your account is inactive. Please contact an administrator.');
+        setIsLoading(false);
+        return;
+      }
+
+      // Check password (in production, use proper password hashing like bcrypt)
+      // For now, simple comparison (passwords stored as plain text in Firestore)
+      if (userData.password !== credentials.password) {
         setError('Invalid username or password');
         setIsLoading(false);
+        return;
       }
-    }, 1000);
+
+      // Remove password from user data before passing it
+      const { password, ...userWithoutPassword } = userData;
+      
+      // Successfully authenticated
+      onLogin(true, userWithoutPassword);
+    } catch (error) {
+      console.error('Login error:', error);
+      setError('An error occurred during login. Please try again.');
+      setIsLoading(false);
+    }
   };
 
   const handleChange = (e) => {

@@ -8,13 +8,16 @@ import CodingProblem from './components/CodingProblem.jsx';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
 
-  const handleLogin = (success) => {
+  const handleLogin = (success, userData = null) => {
     setIsAuthenticated(success);
+    setCurrentUser(userData);
   };
 
   const handleLogout = () => {
     setIsAuthenticated(false);
+    setCurrentUser(null);
   };
 
   return (
@@ -25,7 +28,7 @@ function App() {
           path="/admin" 
           element={
             isAuthenticated ? (
-              <AdminDashboardFinal onLogout={handleLogout} />
+              <AdminDashboardFinal onLogout={handleLogout} user={currentUser} />
             ) : (
               <Login onLogin={handleLogin} />
             )
