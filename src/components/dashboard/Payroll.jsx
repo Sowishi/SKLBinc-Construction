@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { collection, getDocs, query, where, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../../../firebase.js';
 import { FaSave, FaDollarSign, FaFilePdf, FaDownload } from 'react-icons/fa';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { usePDF } from 'react-to-pdf';
 import logo from '../../assets/logo.png';
 
 const Payroll = () => {
@@ -16,6 +15,14 @@ const Payroll = () => {
   const [employeeRates, setEmployeeRates] = useState({});
   const [payrollCalculations, setPayrollCalculations] = useState({});
   const [loading, setLoading] = useState(false);
+  const { toPDF, targetRef } = usePDF({
+    filename: `Payroll_Report_${payrollPeriod.startDate}_${payrollPeriod.endDate}.pdf`,
+    page: {
+      margin: 20,
+      format: 'a4',
+      orientation: 'landscape'
+    }
+  });
 
   useEffect(() => {
     fetchEmployees();
@@ -203,143 +210,12 @@ const Payroll = () => {
     }, 0).toFixed(2);
   };
 
-  const exportToPDF = async () => {
-    const pdfDoc = new jsPDF();
-    const currentDate = new Date().toLocaleDateString();
-    const pageWidth = pdfDoc.internal.pageSize.width;
-    
-    // Convert logo to base64 and add to PDF
-    try {
-      const logoImg = new Image();
-      logoImg.crossOrigin = 'anonymous';
-      logoImg.src = logo;
-      
-      await new Promise((resolve, reject) => {
-        logoImg.onload = () => {
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = logoImg.width;
-            canvas.height = logoImg.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(logoImg, 0, 0);
-            const imgData = canvas.toDataURL('image/png');
-            pdfDoc.addImage(imgData, 'PNG', pageWidth / 2 - 10, 10, 20, 20);
-          } catch (err) {
-            console.error('Error processing logo:', err);
-          }
-          resolve();
-        };
-        logoImg.onerror = reject;
-        // If already loaded
-        if (logoImg.complete) {
-          logoImg.onload();
-        }
-      });
-    } catch (error) {
-      console.error('Error loading logo:', error);
-    }
-    
-    // Add header text
-    pdfDoc.setFontSize(20);
-    pdfDoc.setTextColor(0, 0, 0);
-    pdfDoc.text('SKLBinc Construction', pageWidth / 2, 35, { align: 'center' });
-    
-    pdfDoc.setFontSize(16);
-    pdfDoc.text('Payroll Report', pageWidth / 2, 43, { align: 'center' });
-    
-    pdfDoc.setFontSize(10);
-    pdfDoc.setTextColor(100, 100, 100);
-    pdfDoc.text(`Period: ${new Date(payrollPeriod.startDate).toLocaleDateString()} - ${new Date(payrollPeriod.endDate).toLocaleDateString()}`, pageWidth / 2, 49, { align: 'center' });
-    pdfDoc.text(`Generated on: ${currentDate}`, pageWidth / 2, 55, { align: 'center' });
-    
-    // Prepare table data
-    const tableData = employees
-      .filter(emp => payrollCalculations[emp.id] && parseFloat(payrollCalculations[emp.id].totalPay) > 0)
-      .map(employee => {
-        const calc = payrollCalculations[employee.id];
-        const rate = parseFloat(employeeRates[employee.id] || 0);
-        return [
-          employee.employeeName,
-          formatCurrency(rate),
-          calc.rtHours,
-          calc.otHours,
-          calc.hhHours,
-          calc.totalHours,
-          formatCurrency(calc.regularPay),
-          formatCurrency(calc.overtimePay),
-          formatCurrency(calc.totalPay)
-        ];
-      });
-
-    // Add table
-    pdfDoc.autoTable({
-      head: [['Employee Name', 'Rate/Hr', 'RT', 'OT', 'HH', 'Total Hrs', 'Regular Pay', 'OT Pay', 'Total Pay']],
-      body: tableData,
-      startY: 60,
-      theme: 'striped',
-      headStyles: {
-        fillColor: [234, 179, 8], // Yellow color
-        textColor: [0, 0, 0],
-        fontStyle: 'bold'
-      },
-      styles: {
-        fontSize: 8,
-        cellPadding: 2
-      },
-      columnStyles: {
-        0: { cellWidth: 40 },
-        1: { cellWidth: 25, halign: 'right' },
-        2: { cellWidth: 15, halign: 'right' },
-        3: { cellWidth: 15, halign: 'right' },
-        4: { cellWidth: 15, halign: 'right' },
-        5: { cellWidth: 20, halign: 'right' },
-        6: { cellWidth: 25, halign: 'right' },
-        7: { cellWidth: 25, halign: 'right' },
-        8: { cellWidth: 25, halign: 'right' }
-      }
-    });
-
-    // Add summary section
-    let finalY = 70;
-    if (pdfDoc.lastAutoTable && pdfDoc.lastAutoTable.finalY) {
-      finalY = pdfDoc.lastAutoTable.finalY + 10;
-    } else {
-      const rowsPerPage = 20;
-      const estimatedPages = Math.ceil(tableData.length / rowsPerPage);
-      finalY = 60 + (estimatedPages * 200);
-    }
-    
-    pdfDoc.setFontSize(12);
-    pdfDoc.setTextColor(0, 0, 0);
-    pdfDoc.setFont('helvetica', 'bold');
-    pdfDoc.text('Summary', pageWidth / 2, finalY, { align: 'center' });
-    
-    pdfDoc.setFontSize(10);
-    pdfDoc.setFont('helvetica', 'normal');
-    pdfDoc.text(`Total Employees: ${tableData.length}`, pageWidth / 2, finalY + 10, { align: 'center' });
-    pdfDoc.text(`Total Payroll: ${formatCurrency(calculateTotalPayroll())}`, pageWidth / 2, finalY + 16, { align: 'center' });
-    pdfDoc.setFont('helvetica', 'bold');
-    pdfDoc.setTextColor(34, 197, 94); // Green color
-    pdfDoc.text(`Grand Total: ${formatCurrency(calculateTotalPayroll())}`, pageWidth / 2, finalY + 24, { align: 'center' });
-
-    // Add footer
-    const pageCount = pdfDoc.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      pdfDoc.setPage(i);
-      pdfDoc.setFontSize(8);
-      pdfDoc.setTextColor(150, 150, 150);
-      pdfDoc.text(
-        `Page ${i} of ${pageCount}`,
-        pageWidth / 2,
-        pdfDoc.internal.pageSize.height - 10,
-        { align: 'center' }
-      );
-    }
-
-    // Save the PDF
-    const fileName = `Payroll_Report_${payrollPeriod.startDate}_${payrollPeriod.endDate}.pdf`;
-    pdfDoc.save(fileName);
+  const exportToPDF = () => {
+    toPDF();
   };
+
+  const payrollDataForPDF = employees
+    .filter(emp => payrollCalculations[emp.id] && parseFloat(payrollCalculations[emp.id].totalPay) > 0);
 
   return (
     <div className="space-y-6">
@@ -367,6 +243,79 @@ const Payroll = () => {
               <FaDownload className="text-sm" />
               <span>Export to PDF</span>
             </button>
+          </div>
+        </div>
+
+        {/* PDF Content (Hidden but used for PDF generation) */}
+        <div ref={targetRef} style={{ position: 'absolute', left: '-9999px', top: 0, width: '297mm' }}>
+          <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
+            {/* Header with Logo */}
+            <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+              <img src={logo} alt="SKLBinc Logo" style={{ height: '60px', marginBottom: '10px' }} />
+              <h1 style={{ fontSize: '24px', fontWeight: 'bold', margin: '10px 0', color: '#000' }}>
+                SKLBinc Construction
+              </h1>
+              <h2 style={{ fontSize: '18px', fontWeight: 'bold', margin: '10px 0', color: '#000' }}>
+                Payroll Report
+              </h2>
+              <p style={{ fontSize: '12px', color: '#666', margin: '5px 0' }}>
+                Period: {new Date(payrollPeriod.startDate).toLocaleDateString()} - {new Date(payrollPeriod.endDate).toLocaleDateString()}
+              </p>
+              <p style={{ fontSize: '12px', color: '#666', margin: '5px 0' }}>
+                Generated on: {new Date().toLocaleDateString()}
+              </p>
+            </div>
+
+            {/* Table */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', fontSize: '10px' }}>
+              <thead>
+                <tr style={{ backgroundColor: '#fbbf24', color: '#000' }}>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left', fontWeight: 'bold' }}>Employee Name</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Rate/Hr</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>RT</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>HH</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Hrs</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Regular Pay</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT Pay</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payrollDataForPDF.map((employee, index) => {
+                  const calc = payrollCalculations[employee.id];
+                  const rate = parseFloat(employeeRates[employee.id] || 0);
+                  return (
+                    <tr key={employee.id} style={{ backgroundColor: index % 2 === 0 ? '#fff' : '#f9fafb' }}>
+                      <td style={{ padding: '6px', border: '1px solid #ddd' }}>{employee.employeeName}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(rate)}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.rtHours}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.otHours}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.hhHours}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.totalHours}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.regularPay)}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.overtimePay)}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold', color: '#059669' }}>{formatCurrency(calc.totalPay)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr style={{ backgroundColor: '#e5e7eb', fontWeight: 'bold' }}>
+                  <td colSpan="8" style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>Grand Total:</td>
+                  <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', color: '#059669' }}>{formatCurrency(calculateTotalPayroll())}</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            {/* Summary */}
+            <div style={{ marginTop: '20px', padding: '15px', backgroundColor: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '10px', color: '#059669' }}>Summary</h3>
+              <div style={{ fontSize: '12px' }}>
+                <div><strong>Total Employees:</strong> {payrollDataForPDF.length}</div>
+                <div><strong>Total Payroll:</strong> {formatCurrency(calculateTotalPayroll())}</div>
+              </div>
+            </div>
           </div>
         </div>
 

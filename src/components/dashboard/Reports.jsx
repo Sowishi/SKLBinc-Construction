@@ -1,14 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../../firebase.js';
 import { FaFilePdf, FaDownload } from 'react-icons/fa';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { usePDF } from 'react-to-pdf';
 import logo from '../../assets/logo.png';
 
 const Reports = () => {
   const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(false);
+  const { toPDF, targetRef } = usePDF({
+    filename: `Inventory_Report_${new Date().toISOString().split('T')[0]}.pdf`,
+    page: {
+      margin: 20,
+      format: 'a4',
+      orientation: 'portrait'
+    }
+  });
 
   useEffect(() => {
     fetchInventory();
@@ -57,152 +64,8 @@ const Reports = () => {
     return inventory.filter(item => parseFloat(item.currentStock || 0) < 10);
   };
 
-  const exportToPDF = async () => {
-    const doc = new jsPDF();
-    const currentDate = new Date().toLocaleDateString();
-    const pageWidth = doc.internal.pageSize.width;
-    
-    // Convert logo to base64 and add to PDF
-    try {
-      const logoImg = new Image();
-      logoImg.crossOrigin = 'anonymous';
-      logoImg.src = logo;
-      
-      await new Promise((resolve, reject) => {
-        logoImg.onload = () => {
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = logoImg.width;
-            canvas.height = logoImg.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(logoImg, 0, 0);
-            const imgData = canvas.toDataURL('image/png');
-            doc.addImage(imgData, 'PNG', pageWidth / 2 - 10, 10, 20, 20);
-          } catch (err) {
-            console.error('Error processing logo:', err);
-          }
-          resolve();
-        };
-        logoImg.onerror = reject;
-        // If already loaded
-        if (logoImg.complete) {
-          logoImg.onload();
-        }
-      });
-    } catch (error) {
-      console.error('Error loading logo:', error);
-    }
-    
-    // Add header text
-    doc.setFontSize(20);
-    doc.setTextColor(0, 0, 0);
-    doc.text('SKLBinc Construction', pageWidth / 2, 35, { align: 'center' });
-    
-    doc.setFontSize(16);
-    doc.text('Inventory Report', pageWidth / 2, 43, { align: 'center' });
-    
-    doc.setFontSize(10);
-    doc.setTextColor(100, 100, 100);
-    doc.text(`Generated on: ${currentDate}`, pageWidth / 2, 50, { align: 'center' });
-    
-    // Prepare table data
-    const tableData = inventory.map(item => [
-      item.materials,
-      item.unit,
-      parseFloat(item.currentStock || 0).toFixed(2),
-      formatCurrency(item.pricePerUnit),
-      formatCurrency((parseFloat(item.currentStock || 0) * parseFloat(item.pricePerUnit || 0)))
-    ]);
-
-    // Add table (centered with margins)
-    doc.autoTable({
-      head: [['Materials', 'Unit', 'Current Stock', 'Price Per Unit', 'Total Value']],
-      body: tableData,
-      startY: 55,
-      theme: 'striped',
-      margin: { left: 14, right: 14 },
-      headStyles: {
-        fillColor: [234, 179, 8], // Yellow color
-        textColor: [0, 0, 0],
-        fontStyle: 'bold'
-      },
-      styles: {
-        fontSize: 9,
-        cellPadding: 3
-      },
-      columnStyles: {
-        0: { cellWidth: 70 },
-        1: { cellWidth: 25, halign: 'center' },
-        2: { cellWidth: 30, halign: 'right' },
-        3: { cellWidth: 35, halign: 'right' },
-        4: { cellWidth: 35, halign: 'right' }
-      }
-    });
-
-    // Add summary section
-    let finalY = 60;
-    if (doc.lastAutoTable && doc.lastAutoTable.finalY) {
-      finalY = doc.lastAutoTable.finalY + 10;
-    } else {
-      // Estimate position based on number of rows
-      const rowsPerPage = 25;
-      const estimatedPages = Math.ceil(tableData.length / rowsPerPage);
-      finalY = 45 + (estimatedPages * 200);
-    }
-    
-    doc.setFontSize(12);
-    doc.setTextColor(0, 0, 0);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Summary', pageWidth / 2, finalY, { align: 'center' });
-    
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Total Items: ${inventory.length}`, pageWidth / 2, finalY + 10, { align: 'center' });
-    doc.text(`Total Stock Quantity: ${calculateTotalStock().toFixed(2)}`, pageWidth / 2, finalY + 16, { align: 'center' });
-    doc.text(`Total Inventory Value: ${formatCurrency(calculateTotalValue())}`, pageWidth / 2, finalY + 22, { align: 'center' });
-    
-    const lowStockItems = getLowStockItems();
-    if (lowStockItems.length > 0) {
-      doc.setTextColor(220, 38, 38); // Red color
-      doc.text(`Low Stock Items: ${lowStockItems.length}`, pageWidth / 2, finalY + 28, { align: 'center' });
-      doc.setTextColor(0, 0, 0);
-    }
-
-    // Add low stock items list if any
-    if (lowStockItems.length > 0) {
-      const lowStockY = finalY + 38;
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(220, 38, 38);
-      doc.text('Low Stock Items (< 10 units):', pageWidth / 2, lowStockY, { align: 'center' });
-      
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      lowStockItems.forEach((item, index) => {
-        doc.text(
-          `${index + 1}. ${item.materials} - ${item.currentStock} ${item.unit}`,
-          pageWidth / 2,
-          lowStockY + 6 + (index * 5),
-          { align: 'center' }
-        );
-      });
-    }
-
-    // Add footer
-    const pageCount = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.setTextColor(150, 150, 150);
-      doc.text(
-        `Page ${i} of ${pageCount}`,
-        doc.internal.pageSize.width / 2,
-        doc.internal.pageSize.height - 10,
-        { align: 'center' }
-      );
-    }
-
-    // Save the PDF
-    doc.save(`Inventory_Report_${currentDate.replace(/\//g, '-')}.pdf`);
+  const exportToPDF = () => {
+    toPDF();
   };
 
   return (
@@ -225,6 +88,87 @@ const Reports = () => {
             <FaDownload className="text-sm" />
             <span>Export to PDF</span>
           </button>
+        </div>
+      </div>
+
+      {/* PDF Content (Hidden but used for PDF generation) */}
+      <div ref={targetRef} style={{ position: 'absolute', left: '-9999px', top: 0, width: '210mm' }}>
+        <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
+          {/* Header with Logo */}
+          <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+            <img src={logo} alt="SKLBinc Logo" style={{ height: '60px', marginBottom: '10px' }} />
+            <h1 style={{ fontSize: '24px', fontWeight: 'bold', margin: '10px 0', color: '#000' }}>
+              SKLBinc Construction
+            </h1>
+            <h2 style={{ fontSize: '18px', fontWeight: 'bold', margin: '10px 0', color: '#000' }}>
+              Inventory Report
+            </h2>
+            <p style={{ fontSize: '12px', color: '#666', margin: '5px 0' }}>
+              Generated on: {new Date().toLocaleDateString()}
+            </p>
+          </div>
+
+          {/* Summary Section */}
+          <div style={{ marginBottom: '20px', padding: '15px', backgroundColor: '#f9fafb', borderRadius: '8px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '10px' }}>Summary</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', fontSize: '12px' }}>
+              <div><strong>Total Items:</strong> {inventory.length}</div>
+              <div><strong>Total Stock Quantity:</strong> {calculateTotalStock().toFixed(2)}</div>
+              <div><strong>Total Inventory Value:</strong> {formatCurrency(calculateTotalValue())}</div>
+              <div><strong>Low Stock Items:</strong> {getLowStockItems().length}</div>
+            </div>
+          </div>
+
+          {/* Table */}
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', fontSize: '11px' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#fbbf24', color: '#000' }}>
+                <th style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'left', fontWeight: 'bold' }}>Materials</th>
+                <th style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'center', fontWeight: 'bold' }}>Unit</th>
+                <th style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Current Stock</th>
+                <th style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Price Per Unit</th>
+                <th style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inventory.map((item, index) => {
+                const totalValue = (parseFloat(item.currentStock || 0) * parseFloat(item.pricePerUnit || 0));
+                return (
+                  <tr key={item.id} style={{ backgroundColor: index % 2 === 0 ? '#fff' : '#f9fafb' }}>
+                    <td style={{ padding: '8px', border: '1px solid #ddd' }}>{item.materials}</td>
+                    <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'center' }}>{item.unit}</td>
+                    <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>{parseFloat(item.currentStock || 0).toFixed(2)}</td>
+                    <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(item.pricePerUnit)}</td>
+                    <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>{formatCurrency(totalValue)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr style={{ backgroundColor: '#e5e7eb', fontWeight: 'bold' }}>
+                <td colSpan="2" style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right' }}>Totals:</td>
+                <td style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right' }}>{calculateTotalStock().toFixed(2)}</td>
+                <td style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right' }}>-</td>
+                <td style={{ padding: '10px', border: '1px solid #ddd', textAlign: 'right', color: '#059669' }}>{formatCurrency(calculateTotalValue())}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          {/* Low Stock Items */}
+          {getLowStockItems().length > 0 && (
+            <div style={{ marginTop: '20px', padding: '15px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px' }}>
+              <h3 style={{ fontSize: '14px', fontWeight: 'bold', color: '#dc2626', marginBottom: '10px' }}>
+                ⚠️ Low Stock Items (&lt; 10 units)
+              </h3>
+              <ul style={{ fontSize: '11px', color: '#991b1b', paddingLeft: '20px' }}>
+                {getLowStockItems().map((item, index) => (
+                  <li key={item.id} style={{ marginBottom: '5px' }}>
+                    {index + 1}. <strong>{item.materials}</strong> - {item.currentStock} {item.unit}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 
