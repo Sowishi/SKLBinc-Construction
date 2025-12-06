@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { collection, getDocs, query, where, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../../../firebase.js';
-import { FaSave, FaDollarSign } from 'react-icons/fa';
+import { FaSave, FaDollarSign, FaFilePdf, FaDownload } from 'react-icons/fa';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const Payroll = () => {
   const [employees, setEmployees] = useState([]);
@@ -200,6 +202,113 @@ const Payroll = () => {
     }, 0).toFixed(2);
   };
 
+  const exportToPDF = () => {
+    const pdfDoc = new jsPDF();
+    const currentDate = new Date().toLocaleDateString();
+    const pageWidth = pdfDoc.internal.pageSize.width;
+    
+    // Add header
+    pdfDoc.setFontSize(20);
+    pdfDoc.setTextColor(0, 0, 0);
+    pdfDoc.text('SKLBinc Construction', pageWidth / 2, 20, { align: 'center' });
+    
+    pdfDoc.setFontSize(16);
+    pdfDoc.text('Payroll Report', pageWidth / 2, 30, { align: 'center' });
+    
+    pdfDoc.setFontSize(10);
+    pdfDoc.setTextColor(100, 100, 100);
+    pdfDoc.text(`Period: ${new Date(payrollPeriod.startDate).toLocaleDateString()} - ${new Date(payrollPeriod.endDate).toLocaleDateString()}`, pageWidth / 2, 36, { align: 'center' });
+    pdfDoc.text(`Generated on: ${currentDate}`, pageWidth / 2, 42, { align: 'center' });
+    
+    // Prepare table data
+    const tableData = employees
+      .filter(emp => payrollCalculations[emp.id] && parseFloat(payrollCalculations[emp.id].totalPay) > 0)
+      .map(employee => {
+        const calc = payrollCalculations[employee.id];
+        const rate = parseFloat(employeeRates[employee.id] || 0);
+        return [
+          employee.employeeName,
+          formatCurrency(rate),
+          calc.rtHours,
+          calc.otHours,
+          calc.hhHours,
+          calc.totalHours,
+          formatCurrency(calc.regularPay),
+          formatCurrency(calc.overtimePay),
+          formatCurrency(calc.totalPay)
+        ];
+      });
+
+    // Add table
+    autoTable(pdfDoc, {
+      head: [['Employee Name', 'Rate/Hr', 'RT', 'OT', 'HH', 'Total Hrs', 'Regular Pay', 'OT Pay', 'Total Pay']],
+      body: tableData,
+      startY: 48,
+      theme: 'striped',
+      headStyles: {
+        fillColor: [234, 179, 8], // Yellow color
+        textColor: [0, 0, 0],
+        fontStyle: 'bold'
+      },
+      styles: {
+        fontSize: 8,
+        cellPadding: 2
+      },
+      columnStyles: {
+        0: { cellWidth: 40 },
+        1: { cellWidth: 25, halign: 'right' },
+        2: { cellWidth: 15, halign: 'right' },
+        3: { cellWidth: 15, halign: 'right' },
+        4: { cellWidth: 15, halign: 'right' },
+        5: { cellWidth: 20, halign: 'right' },
+        6: { cellWidth: 25, halign: 'right' },
+        7: { cellWidth: 25, halign: 'right' },
+        8: { cellWidth: 25, halign: 'right' }
+      }
+    });
+
+    // Add summary section
+    let finalY = 60;
+    if (pdfDoc.lastAutoTable && pdfDoc.lastAutoTable.finalY) {
+      finalY = pdfDoc.lastAutoTable.finalY + 10;
+    } else {
+      const rowsPerPage = 20;
+      const estimatedPages = Math.ceil(tableData.length / rowsPerPage);
+      finalY = 48 + (estimatedPages * 200);
+    }
+    
+    pdfDoc.setFontSize(12);
+    pdfDoc.setTextColor(0, 0, 0);
+    pdfDoc.setFont('helvetica', 'bold');
+    pdfDoc.text('Summary', pageWidth / 2, finalY, { align: 'center' });
+    
+    pdfDoc.setFontSize(10);
+    pdfDoc.setFont('helvetica', 'normal');
+    pdfDoc.text(`Total Employees: ${tableData.length}`, pageWidth / 2, finalY + 10, { align: 'center' });
+    pdfDoc.text(`Total Payroll: ${formatCurrency(calculateTotalPayroll())}`, pageWidth / 2, finalY + 16, { align: 'center' });
+    pdfDoc.setFont('helvetica', 'bold');
+    pdfDoc.setTextColor(34, 197, 94); // Green color
+    pdfDoc.text(`Grand Total: ${formatCurrency(calculateTotalPayroll())}`, pageWidth / 2, finalY + 24, { align: 'center' });
+
+    // Add footer
+    const pageCount = pdfDoc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      pdfDoc.setPage(i);
+      pdfDoc.setFontSize(8);
+      pdfDoc.setTextColor(150, 150, 150);
+      pdfDoc.text(
+        `Page ${i} of ${pageCount}`,
+        pageWidth / 2,
+        pdfDoc.internal.pageSize.height - 10,
+        { align: 'center' }
+      );
+    }
+
+    // Save the PDF
+    const fileName = `Payroll_Report_${payrollPeriod.startDate}_${payrollPeriod.endDate}.pdf`;
+    pdfDoc.save(fileName);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -211,11 +320,21 @@ const Payroll = () => {
             </h2>
             <p className="text-sm text-gray-600 mt-1">Calculate employee payroll based on attendance</p>
           </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(calculateTotalPayroll())}
+          <div className="flex items-center space-x-4">
+            <div className="text-right">
+              <div className="text-2xl font-bold text-green-600">
+                {formatCurrency(calculateTotalPayroll())}
+              </div>
+              <p className="text-sm text-gray-500">Total Payroll</p>
             </div>
-            <p className="text-sm text-gray-500">Total Payroll</p>
+            <button
+              onClick={exportToPDF}
+              disabled={loading || employees.length === 0 || Object.keys(payrollCalculations).length === 0}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FaDownload className="text-sm" />
+              <span>Export to PDF</span>
+            </button>
           </div>
         </div>
 

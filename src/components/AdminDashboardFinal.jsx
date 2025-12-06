@@ -6,6 +6,8 @@ import Projects from './dashboard/Projects.jsx';
 import Employees from './dashboard/Employees.jsx';
 import Attendance from './dashboard/Attendance.jsx';
 import Payroll from './dashboard/Payroll.jsx';
+import Inventory from './dashboard/Inventory.jsx';
+import Reports from './dashboard/Reports.jsx';
 import DefaultSection from './dashboard/DefaultSection.jsx';
 import { 
   FaChartBar, 
@@ -100,7 +102,6 @@ const AdminDashboardFinal = ({ onLogout }) => {
         { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
         { id: 'employees', label: 'Manage Employee', icon: FaUsers },
         { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
-        { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
       ]
     },
     {
@@ -141,6 +142,12 @@ const AdminDashboardFinal = ({ onLogout }) => {
       
       case 'payroll':
         return <Payroll />;
+      
+      case 'inventory':
+        return <Inventory />;
+      
+      case 'reports':
+        return <Reports />;
       
       default:
         const currentSection = allMenuItems.find(item => item.id === activeSection);
