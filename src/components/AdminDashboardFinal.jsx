@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Transactions from './dashboard/Transactions.jsx';
 import Dashboard from './dashboard/Dashboard.jsx';
 import Projects from './dashboard/Projects.jsx';
+import Employees from './dashboard/Employees.jsx';
 import DefaultSection from './dashboard/DefaultSection.jsx';
 import { 
   FaChartBar, 
@@ -129,6 +130,9 @@ const AdminDashboardFinal = ({ onLogout }) => {
       
       case 'projects':
         return <Projects projects={projects} />;
+      
+      case 'employees':
+        return <Employees />;
       
       default:
         const currentSection = allMenuItems.find(item => item.id === activeSection);
