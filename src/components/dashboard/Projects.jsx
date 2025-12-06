@@ -14,9 +14,12 @@ const Projects = () => {
   const [departments, setDepartments] = useState([]);
   const [positions, setPositions] = useState([]);
   const [projectDivisions, setProjectDivisions] = useState([]);
+  const [projectTeamMembers, setProjectTeamMembers] = useState([]);
   const [showDeptModal, setShowDeptModal] = useState(false);
   const [showPosModal, setShowPosModal] = useState(false);
   const [showDivModal, setShowDivModal] = useState(false);
+  const [showTeamModal, setShowTeamModal] = useState(false);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
   const [editingDept, setEditingDept] = useState(null);
   const [editingPos, setEditingPos] = useState(null);
   const [editingDiv, setEditingDiv] = useState(null);
@@ -65,6 +68,56 @@ const Projects = () => {
       console.error('Error fetching employees:', error);
     }
   };
+
+  const fetchProjectData = async (projectId) => {
+    if (!projectId) return;
+    
+    try {
+      // Fetch departments
+      const deptRef = collection(db, `projects/${projectId}/departments`);
+      const deptSnapshot = await getDocs(deptRef);
+      const deptData = deptSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setDepartments(deptData);
+
+      // Fetch positions
+      const posRef = collection(db, `projects/${projectId}/positions`);
+      const posSnapshot = await getDocs(posRef);
+      const posData = posSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setPositions(posData);
+
+      // Fetch divisions
+      const divRef = collection(db, `projects/${projectId}/divisions`);
+      const divSnapshot = await getDocs(divRef);
+      const divData = divSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setProjectDivisions(divData);
+
+      // Fetch team members
+      const teamRef = collection(db, `projects/${projectId}/teamMembers`);
+      const teamSnapshot = await getDocs(teamRef);
+      const teamData = teamSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setProjectTeamMembers(teamData);
+    } catch (error) {
+      console.error('Error fetching project data:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (viewingProject) {
+      fetchProjectData(viewingProject.id);
+    }
+  }, [viewingProject]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -505,9 +558,73 @@ const Projects = () => {
               {activeTab === 'team' && (
                 <div className="space-y-6">
                   <div>
-                    <h4 className="text-lg font-semibold text-gray-800 mb-4">Project Team</h4>
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <p className="text-gray-600">Project team information will be displayed here</p>
+                    <div className="flex justify-between items-center mb-4">
+                      <h4 className="text-lg font-semibold text-gray-800">Project Team</h4>
+                      <button
+                        onClick={() => {
+                          setSelectedEmployeeId('');
+                          setShowTeamModal(true);
+                        }}
+                        className="px-3 py-1 bg-yellow-600 text-white text-sm rounded-md hover:bg-yellow-700 transition-colors"
+                      >
+                        + Add Employee
+                      </button>
+                    </div>
+                    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                      {projectTeamMembers.length === 0 ? (
+                        <div className="p-4 text-center text-gray-500">
+                          No employees added to this project yet
+                        </div>
+                      ) : (
+                        <table className="min-w-full divide-y divide-gray-200">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee Name</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Hired</th>
+                              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {projectTeamMembers.map((member) => {
+                              const employee = employees.find(emp => emp.id === member.employeeId);
+                              return (
+                                <tr key={member.id}>
+                                  <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                                    {employee ? employee.employeeName : member.employeeName || 'Unknown'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
+                                    {employee ? employee.department : '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
+                                    {employee && employee.dateHired ? new Date(employee.dateHired).toLocaleDateString() : '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-center text-sm">
+                                    <button
+                                      onClick={async () => {
+                                        if (window.confirm('Remove this employee from the project?')) {
+                                          try {
+                                            await deleteDoc(doc(db, `projects/${viewingProject.id}/teamMembers`, member.id));
+                                            fetchProjectData(viewingProject.id);
+                                            alert('Employee removed from project successfully!');
+                                          } catch (error) {
+                                            console.error('Error removing employee:', error);
+                                            alert('Error removing employee. Please try again.');
+                                          }
+                                        }
+                                      }}
+                                      className="text-red-600 hover:text-red-900 transition-colors"
+                                      title="Remove"
+                                    >
+                                      <FaTrash />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -930,6 +1047,99 @@ const Projects = () => {
                     {editingDiv ? 'Update' : 'Add'}
                   </button>
                   <button type="button" onClick={() => setShowDivModal(false)} className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Employee to Project Team Modal */}
+      {showTeamModal && viewingProject && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="p-6">
+              <h3 className="text-xl font-bold text-gray-800 mb-4">Add Employee to Project Team</h3>
+              <form onSubmit={async (e) => {
+                e.preventDefault();
+                if (!selectedEmployeeId) {
+                  alert('Please select an employee');
+                  return;
+                }
+
+                try {
+                  // Check if employee is already in the team
+                  const existingMember = projectTeamMembers.find(
+                    member => member.employeeId === selectedEmployeeId
+                  );
+                  
+                  if (existingMember) {
+                    alert('This employee is already in the project team');
+                    return;
+                  }
+
+                  const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeId);
+                  if (!selectedEmployee) {
+                    alert('Employee not found');
+                    return;
+                  }
+
+                  const teamMemberData = {
+                    employeeId: selectedEmployeeId,
+                    employeeName: selectedEmployee.employeeName,
+                    department: selectedEmployee.department || '',
+                    dateAdded: new Date().toISOString()
+                  };
+
+                  await addDoc(collection(db, `projects/${viewingProject.id}/teamMembers`), teamMemberData);
+                  setShowTeamModal(false);
+                  setSelectedEmployeeId('');
+                  fetchProjectData(viewingProject.id);
+                  alert('Employee added to project team successfully!');
+                } catch (error) {
+                  console.error('Error adding employee:', error);
+                  alert('Error adding employee. Please try again.');
+                }
+              }}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Select Employee *
+                    </label>
+                    <select
+                      value={selectedEmployeeId}
+                      onChange={(e) => setSelectedEmployeeId(e.target.value)}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    >
+                      <option value="">Select an employee</option>
+                      {employees
+                        .filter(emp => !projectTeamMembers.some(member => member.employeeId === emp.id))
+                        .map((employee) => (
+                          <option key={employee.id} value={employee.id}>
+                            {employee.employeeName} - {employee.department}
+                          </option>
+                        ))}
+                    </select>
+                    {employees.filter(emp => !projectTeamMembers.some(member => member.employeeId === emp.id)).length === 0 && (
+                      <p className="text-xs text-gray-500 mt-1">All employees are already in the project team</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex space-x-3 mt-6">
+                  <button type="submit" className="flex-1 bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700">
+                    Add Employee
+                  </button>
+                  <button 
+                    type="button" 
+                    onClick={() => {
+                      setShowTeamModal(false);
+                      setSelectedEmployeeId('');
+                    }} 
+                    className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300"
+                  >
                     Cancel
                   </button>
                 </div>
