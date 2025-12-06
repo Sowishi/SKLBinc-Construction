@@ -1,19 +1,17 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom';
+import Transactions from './dashboard/Transactions.jsx';
+import Dashboard from './dashboard/Dashboard.jsx';
+import Projects from './dashboard/Projects.jsx';
+import DefaultSection from './dashboard/DefaultSection.jsx';
 import { 
   FaChartBar, 
   FaCreditCard, 
   FaDollarSign, 
   FaHardHat, 
   FaUsers, 
-  FaMobileAlt, 
   FaClock, 
   FaCalendar,
-  FaCalendarAlt,
-  FaExclamationTriangle,
-  FaEye,
-  FaEdit,
-  FaTrash,
   FaHome,
   FaSignOutAlt,
   FaChevronLeft,
@@ -24,7 +22,6 @@ import {
 } from 'react-icons/fa';
 
 const AdminDashboardFinal = ({ onLogout }) => {
-  const [showAddProject, setShowAddProject] = useState(false);
   const [activeSection, setActiveSection] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -84,37 +81,6 @@ const AdminDashboardFinal = ({ onLogout }) => {
     }
   ]);
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Completed': return 'bg-green-100 text-green-800';
-      case 'In Progress': return 'bg-blue-100 text-blue-800';
-      case 'Planning': return 'bg-yellow-100 text-yellow-800';
-      case 'On Hold': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getPriorityColor = (priority) => {
-    switch (priority) {
-      case 'High': return 'bg-red-100 text-red-800';
-      case 'Medium': return 'bg-yellow-100 text-yellow-800';
-      case 'Low': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const totalBudget = projects.reduce((sum, project) => sum + project.budget, 0);
-  const totalSpent = projects.reduce((sum, project) => sum + project.spent, 0);
-  const activeProjects = projects.filter(p => p.status === 'In Progress').length;
-  const completedProjects = projects.filter(p => p.status === 'Completed').length;
 
   // Sidebar menu structure with sections
   const menuSections = [
@@ -155,191 +121,18 @@ const AdminDashboardFinal = ({ onLogout }) => {
   // Render content based on active section
   const renderContent = () => {
     switch (activeSection) {
+      case 'transactions':
+        return <Transactions />;
+      
       case 'dashboard':
-        return (
-          <div className="space-y-6">
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white shadow-lg rounded-lg p-6">
-                <div className="flex items-center">
-                  <div className="p-3 bg-blue-100 rounded-full">
-                    <FaCalendarAlt className="text-2xl text-blue-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Active Projects</p>
-                    <p className="text-2xl font-bold text-gray-900">{activeProjects}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white shadow-lg rounded-lg p-6">
-                <div className="flex items-center">
-                  <div className="p-3 bg-green-100 rounded-full">
-                    <FaUsers className="text-2xl text-green-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Completed</p>
-                    <p className="text-2xl font-bold text-gray-900">{completedProjects}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white shadow-lg rounded-lg p-6">
-                <div className="flex items-center">
-                  <div className="p-3 bg-yellow-100 rounded-full">
-                    <FaDollarSign className="text-2xl text-yellow-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Total Budget</p>
-                    <p className="text-2xl font-bold text-gray-900">{formatCurrency(totalBudget)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white shadow-lg rounded-lg p-6">
-                <div className="flex items-center">
-                  <div className="p-3 bg-red-100 rounded-full">
-                    <FaExclamationTriangle className="text-2xl text-red-600" />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Total Spent</p>
-                    <p className="text-2xl font-bold text-gray-900">{formatCurrency(totalSpent)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Recent Projects */}
-            <div className="bg-white shadow-lg rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">Recent Projects</h3>
-              <div className="space-y-3">
-                {projects.slice(0, 3).map((project) => (
-                  <div key={project.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div>
-                      <p className="font-medium text-gray-900">{project.name}</p>
-                      <p className="text-sm text-gray-600">{project.manager}</p>
-                    </div>
-                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(project.status)}`}>
-                      {project.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
+        return <Dashboard projects={projects} />;
       
       case 'projects':
-        return (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-gray-800">Manage Projects</h2>
-              <button
-                onClick={() => setShowAddProject(true)}
-                className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
-              >
-                + Add Project
-              </button>
-            </div>
-
-            <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Project Name
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Progress
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Budget
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Manager
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Priority
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {projects.map((project) => (
-                      <tr key={project.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {project.name}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(project.status)}`}>
-                            {project.status}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="w-full bg-gray-200 rounded-full h-2.5 mr-2">
-                              <div 
-                                className="bg-yellow-600 h-2.5 rounded-full" 
-                                style={{ width: `${project.progress}%` }}
-                              ></div>
-                            </div>
-                            <span className="text-sm text-gray-600">{project.progress}%</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <div>
-                            <div className="font-medium">{formatCurrency(project.budget)}</div>
-                            <div className="text-sm text-gray-500">Spent: {formatCurrency(project.spent)}</div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {project.manager}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(project.priority)}`}>
-                            {project.priority}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex space-x-2">
-                            <button className="text-blue-600 hover:text-blue-900">
-                              <FaEye className="text-lg" />
-                            </button>
-                            <button className="text-yellow-600 hover:text-yellow-900">
-                              <FaEdit className="text-lg" />
-                            </button>
-                            <button className="text-red-600 hover:text-red-900">
-                              <FaTrash className="text-lg" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        );
+        return <Projects projects={projects} />;
       
       default:
-        return (
-          <div className="bg-white shadow-lg rounded-lg p-8 text-center">
-            <div className="flex justify-center mb-4">
-              <FaHardHat className="text-6xl text-gray-400" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-800 mb-2">
-              {allMenuItems.find(item => item.id === activeSection)?.label}
-            </h3>
-            <p className="text-gray-600">This section is under development. Coming soon!</p>
-          </div>
-        );
+        const currentSection = allMenuItems.find(item => item.id === activeSection);
+        return <DefaultSection label={currentSection?.label || 'Section'} />;
     }
   };
 
@@ -443,75 +236,6 @@ const AdminDashboardFinal = ({ onLogout }) => {
         </div>
       </div>
 
-      {/* Add Project Modal */}
-      {showAddProject && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Add New Project</h3>
-              <div className="space-y-4">
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Project Name"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-                <div>
-                  <input
-                    type="number"
-                    placeholder="Budget"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Project Manager"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Location"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-                <div>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    <option value="">Select Priority</option>
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
-                  </select>
-                </div>
-                <div>
-                  <textarea
-                    placeholder="Project Description"
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                  />
-                </div>
-              </div>
-              <div className="flex space-x-3 mt-6">
-                <button
-                  onClick={() => setShowAddProject(false)}
-                  className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-md hover:bg-yellow-700 transition-colors"
-                >
-                  Add Project
-                </button>
-                <button
-                  onClick={() => setShowAddProject(false)}
-                  className="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
