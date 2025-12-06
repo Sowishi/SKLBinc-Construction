@@ -20,31 +20,31 @@ const LandingPage = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80"></div>
         
         {/* Navigation */}
-        <Navbar className="bg-yellow-600/95 backdrop-blur-sm shadow-xl relative z-10 border-b border-yellow-500/20">
+        <Navbar className="bg-white/95 backdrop-blur-sm shadow-lg sticky top-0 z-50 border-b border-gray-200">
           <NavbarBrand href="#" className="ml-4">
-            <span className="self-center whitespace-nowrap text-2xl font-bold text-white flex items-center">
+            <span className="self-center text-white whitespace-nowrap text-2xl font-bold text-gray-900 flex items-center">
               <span className="text-3xl mr-2">🏗️</span>
               SKLBinc Construction
             </span>
           </NavbarBrand>
           <NavbarToggle />
           <NavbarCollapse className="mr-4">
-            <NavbarLink href="#" className="text-white hover:text-yellow-200 font-medium">
+            <NavbarLink href="#" className="text-gray-700 hover:text-yellow-600 font-medium transition-colors">
               Home
             </NavbarLink>
-            <NavbarLink href="#services" className="text-white hover:text-yellow-200 font-medium">
+            <NavbarLink href="#services" className="text-gray-700 hover:text-yellow-600 font-medium transition-colors">
               Services
             </NavbarLink>
-            <NavbarLink href="#about" className="text-white hover:text-yellow-200 font-medium">
+            <NavbarLink href="#about" className="text-gray-700 hover:text-yellow-600 font-medium transition-colors">
               About
             </NavbarLink>
-            <NavbarLink href="#contact" className="text-white hover:text-yellow-200 font-medium">
+            <NavbarLink href="#contact" className="text-gray-700 hover:text-yellow-600 font-medium transition-colors">
               Contact
             </NavbarLink>
             <Link to="/admin">
               <Button 
                 size="sm" 
-                className="bg-gray-800 hover:bg-gray-700 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300"
+                className="bg-gray-800 hover:bg-gray-900 text-white font-medium shadow-md hover:shadow-lg transition-all duration-300"
               >
                 Admin Dashboard
               </Button>
@@ -83,7 +83,7 @@ const LandingPage = () => {
       </div>
 
       {/* Services Section */}
-      <section id="services" className="py-20 bg-gray-50">
+      <section id="services" className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Our Services</h2>
@@ -93,36 +93,36 @@ const LandingPage = () => {
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <Card className="shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2">
-              <div className="text-center p-6">
-                <div className="text-5xl mb-4">🏠</div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Residential Construction</h3>
-                <p className="text-gray-600 mb-4">
+            <Card className="bg-white shadow-lg hover:shadow-xl border border-gray-200 transition-all duration-300 transform hover:-translate-y-1">
+              <div className="text-center p-8">
+                <div className="text-6xl mb-6">🏠</div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-4 text-white">Residential Construction</h3>
+                <p className="text-gray-600 mb-6 leading-relaxed text-white">
                   Custom homes, renovations, and residential developments with attention to detail and quality craftsmanship.
                 </p>
-                <Button color="warning" className="w-full">Learn More</Button>
+                <Button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white">Learn More</Button>
               </div>
             </Card>
             
-            <Card className="shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2">
-              <div className="text-center p-6">
-                <div className="text-5xl mb-4">🏢</div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Commercial Projects</h3>
-                <p className="text-gray-600 mb-4">
+            <Card className="bg-white shadow-lg hover:shadow-xl border border-gray-200 transition-all duration-300 transform hover:-translate-y-1">
+              <div className="text-center p-8">
+                <div className="text-6xl mb-6">🏢</div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-4 text-white">Commercial Projects</h3>
+                <p className="text-gray-600 mb-6 leading-relaxed text-white">
                   Office buildings, retail spaces, and commercial facilities built to meet business requirements and regulations.
                 </p>
-                <Button color="warning" className="w-full">Learn More</Button>
+                <Button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white">Learn More</Button>
               </div>
             </Card>
             
-            <Card className="shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2">
-              <div className="text-center p-6">
-                <div className="text-5xl mb-4">⚙️</div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-3">Project Management</h3>
-                <p className="text-gray-600 mb-4">
+            <Card className="bg-white shadow-lg hover:shadow-xl border border-gray-200 transition-all duration-300 transform hover:-translate-y-1">
+              <div className="text-center p-8">
+                <div className="text-6xl mb-6">⚙️</div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-4 text-white">Project Management</h3>
+                <p className="text-gray-600 mb-6 leading-relaxed text-white">
                   End-to-end project management services ensuring timely delivery and budget compliance.
                 </p>
-                <Button color="warning" className="w-full">Learn More</Button>
+                <Button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white">Learn More</Button>
               </div>
             </Card>
           </div>
