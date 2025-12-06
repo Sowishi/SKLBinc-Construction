@@ -9,23 +9,16 @@ const Projects = () => {
   const [showModal, setShowModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewingProject, setViewingProject] = useState(null);
-  const [activeTab, setActiveTab] = useState('team');
   const [editingProject, setEditingProject] = useState(null);
-  const [departments, setDepartments] = useState([]);
-  const [positions, setPositions] = useState([]);
-  const [projectDivisions, setProjectDivisions] = useState([]);
   const [projectTeamMembers, setProjectTeamMembers] = useState([]);
-  const [showDeptModal, setShowDeptModal] = useState(false);
-  const [showPosModal, setShowPosModal] = useState(false);
-  const [showDivModal, setShowDivModal] = useState(false);
   const [showTeamModal, setShowTeamModal] = useState(false);
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
-  const [editingDept, setEditingDept] = useState(null);
-  const [editingPos, setEditingPos] = useState(null);
-  const [editingDiv, setEditingDiv] = useState(null);
-  const [deptFormData, setDeptFormData] = useState({ name: '', description: '' });
-  const [posFormData, setPosFormData] = useState({ name: '', department: '', description: '' });
-  const [divFormData, setDivFormData] = useState({ name: '', description: '' });
+  const [editingTeamMember, setEditingTeamMember] = useState(null);
+  const [teamMemberFormData, setTeamMemberFormData] = useState({
+    employeeId: '',
+    position: '',
+    dailyRate: ''
+  });
+  const [employeeRates, setEmployeeRates] = useState({});
   const [formData, setFormData] = useState({
     startDate: '',
     endDate: '',
@@ -37,7 +30,24 @@ const Projects = () => {
   useEffect(() => {
     fetchProjects();
     fetchEmployees();
+    fetchEmployeeRates();
   }, []);
+
+  const fetchEmployeeRates = async () => {
+    try {
+      const ratesRef = collection(db, 'employeeRates');
+      const querySnapshot = await getDocs(ratesRef);
+      const ratesData = {};
+      
+      querySnapshot.docs.forEach(doc => {
+        ratesData[doc.data().employeeId] = doc.data().rate;
+      });
+      
+      setEmployeeRates(ratesData);
+    } catch (error) {
+      console.error('Error fetching employee rates:', error);
+    }
+  };
 
   const fetchProjects = async () => {
     try {
@@ -73,33 +83,6 @@ const Projects = () => {
     if (!projectId) return;
     
     try {
-      // Fetch departments
-      const deptRef = collection(db, `projects/${projectId}/departments`);
-      const deptSnapshot = await getDocs(deptRef);
-      const deptData = deptSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      setDepartments(deptData);
-
-      // Fetch positions
-      const posRef = collection(db, `projects/${projectId}/positions`);
-      const posSnapshot = await getDocs(posRef);
-      const posData = posSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      setPositions(posData);
-
-      // Fetch divisions
-      const divRef = collection(db, `projects/${projectId}/divisions`);
-      const divSnapshot = await getDocs(divRef);
-      const divData = divSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      setProjectDivisions(divData);
-
       // Fetch team members
       const teamRef = collection(db, `projects/${projectId}/teamMembers`);
       const teamSnapshot = await getDocs(teamRef);
@@ -336,7 +319,6 @@ const Projects = () => {
                             onClick={() => {
                               setViewingProject(project);
                               setShowViewModal(true);
-                              setActiveTab('dept-pos');
                             }}
                             className="text-green-600 hover:text-green-900 transition-colors"
                             title="View"
@@ -517,52 +499,21 @@ const Projects = () => {
               </div>
             </div>
 
-            {/* Tabs */}
-            <div className="border-b border-gray-200">
-              <div className="flex space-x-1 px-6">
-                <button
-                  onClick={() => setActiveTab('team')}
-                  className={`px-6 py-3 font-medium text-sm transition-colors ${
-                    activeTab === 'team'
-                      ? 'text-yellow-600 border-b-2 border-yellow-600'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  Project Team
-                </button>
-                <button
-                  onClick={() => setActiveTab('dept-pos')}
-                  className={`px-6 py-3 font-medium text-sm transition-colors ${
-                    activeTab === 'dept-pos'
-                      ? 'text-yellow-600 border-b-2 border-yellow-600'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  Department and Position
-                </button>
-                <button
-                  onClick={() => setActiveTab('division')}
-                  className={`px-6 py-3 font-medium text-sm transition-colors ${
-                    activeTab === 'division'
-                      ? 'text-yellow-600 border-b-2 border-yellow-600'
-                      : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  Project Division
-                </button>
-              </div>
-            </div>
-
-            {/* Tab Content */}
+            {/* Project Team Content */}
             <div className="flex-1 overflow-y-auto p-6">
-              {activeTab === 'team' && (
+              <div>
                 <div className="space-y-6">
                   <div>
                     <div className="flex justify-between items-center mb-4">
                       <h4 className="text-lg font-semibold text-gray-800">Project Team</h4>
                       <button
                         onClick={() => {
-                          setSelectedEmployeeId('');
+                          setEditingTeamMember(null);
+                          setTeamMemberFormData({
+                            employeeId: '',
+                            position: '',
+                            dailyRate: ''
+                          });
                           setShowTeamModal(true);
                         }}
                         className="px-3 py-1 bg-yellow-600 text-white text-sm rounded-md hover:bg-yellow-700 transition-colors"
@@ -581,6 +532,8 @@ const Projects = () => {
                             <tr>
                               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee Name</th>
                               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Position</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Daily Rate</th>
                               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Hired</th>
                               <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
                             </tr>
@@ -597,27 +550,50 @@ const Projects = () => {
                                     {employee ? employee.department : '-'}
                                   </td>
                                   <td className="px-4 py-3 text-sm text-gray-600">
+                                    {member.position || '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
+                                    {member.dailyRate ? formatCurrency(parseFloat(member.dailyRate)) : '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
                                     {employee && employee.dateHired ? new Date(employee.dateHired).toLocaleDateString() : '-'}
                                   </td>
                                   <td className="px-4 py-3 text-center text-sm">
-                                    <button
-                                      onClick={async () => {
-                                        if (window.confirm('Remove this employee from the project?')) {
-                                          try {
-                                            await deleteDoc(doc(db, `projects/${viewingProject.id}/teamMembers`, member.id));
-                                            fetchProjectData(viewingProject.id);
-                                            alert('Employee removed from project successfully!');
-                                          } catch (error) {
-                                            console.error('Error removing employee:', error);
-                                            alert('Error removing employee. Please try again.');
+                                    <div className="flex justify-center space-x-2">
+                                      <button
+                                        onClick={() => {
+                                          setEditingTeamMember(member);
+                                          setTeamMemberFormData({
+                                            employeeId: member.employeeId,
+                                            position: member.position || '',
+                                            dailyRate: member.dailyRate || ''
+                                          });
+                                          setShowTeamModal(true);
+                                        }}
+                                        className="text-blue-600 hover:text-blue-900 transition-colors"
+                                        title="Edit"
+                                      >
+                                        <FaEdit />
+                                      </button>
+                                      <button
+                                        onClick={async () => {
+                                          if (window.confirm('Remove this employee from the project?')) {
+                                            try {
+                                              await deleteDoc(doc(db, `projects/${viewingProject.id}/teamMembers`, member.id));
+                                              fetchProjectData(viewingProject.id);
+                                              alert('Employee removed from project successfully!');
+                                            } catch (error) {
+                                              console.error('Error removing employee:', error);
+                                              alert('Error removing employee. Please try again.');
+                                            }
                                           }
-                                        }
-                                      }}
-                                      className="text-red-600 hover:text-red-900 transition-colors"
-                                      title="Remove"
-                                    >
-                                      <FaTrash />
-                                    </button>
+                                        }}
+                                        className="text-red-600 hover:text-red-900 transition-colors"
+                                        title="Remove"
+                                      >
+                                        <FaTrash />
+                                      </button>
+                                    </div>
                                   </td>
                                 </tr>
                               );
@@ -628,515 +604,338 @@ const Projects = () => {
                     </div>
                   </div>
                 </div>
-              )}
-
-              {activeTab === 'dept-pos' && (
-                <div className="space-y-6">
-                  <div>
-                    <h4 className="text-lg font-semibold text-gray-800 mb-4">Department and Position</h4>
-                    
-                    {/* Department Section */}
-                    <div className="mb-6">
-                      <div className="flex justify-between items-center mb-3">
-                        <h5 className="text-md font-medium text-gray-700">Department</h5>
-                        <button
-                          onClick={() => {
-                            setEditingDept(null);
-                            setDeptFormData({ name: '', description: '' });
-                            setShowDeptModal(true);
-                          }}
-                          className="px-3 py-1 bg-yellow-600 text-white text-sm rounded-md hover:bg-yellow-700 transition-colors"
-                        >
-                          + Add Department
-                        </button>
-                      </div>
-                      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                        {departments.length === 0 ? (
-                          <div className="p-4 text-center text-gray-500">
-                            No departments added yet
-                          </div>
-                        ) : (
-                          <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                              <tr>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                              {departments.map((dept) => (
-                                <tr key={dept.id}>
-                                  <td className="px-4 py-3 text-sm font-medium text-gray-900">{dept.name}</td>
-                                  <td className="px-4 py-3 text-sm text-gray-600">{dept.description || '-'}</td>
-                                  <td className="px-4 py-3 text-center text-sm">
-                                    <div className="flex justify-center space-x-2">
-                                      <button
-                                        onClick={() => {
-                                          setEditingDept(dept);
-                                          setDeptFormData({ name: dept.name, description: dept.description || '' });
-                                          setShowDeptModal(true);
-                                        }}
-                                        className="text-blue-600 hover:text-blue-900"
-                                      >
-                                        <FaEdit />
-                                      </button>
-                                      <button
-                                        onClick={async () => {
-                                          if (window.confirm('Delete this department?')) {
-                                            await deleteDoc(doc(db, `projects/${viewingProject.id}/departments`, dept.id));
-                                            fetchProjectData(viewingProject.id);
-                                          }
-                                        }}
-                                        className="text-red-600 hover:text-red-900"
-                                      >
-                                        <FaTrash />
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Position Section */}
-                    <div>
-                      <div className="flex justify-between items-center mb-3">
-                        <h5 className="text-md font-medium text-gray-700">Position</h5>
-                        <button
-                          onClick={() => {
-                            setEditingPos(null);
-                            setPosFormData({ name: '', department: '', description: '' });
-                            setShowPosModal(true);
-                          }}
-                          className="px-3 py-1 bg-yellow-600 text-white text-sm rounded-md hover:bg-yellow-700 transition-colors"
-                        >
-                          + Add Position
-                        </button>
-                      </div>
-                      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                        {positions.length === 0 ? (
-                          <div className="p-4 text-center text-gray-500">
-                            No positions added yet
-                          </div>
-                        ) : (
-                          <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                              <tr>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
-                                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                              {positions.map((pos) => (
-                                <tr key={pos.id}>
-                                  <td className="px-4 py-3 text-sm font-medium text-gray-900">{pos.name}</td>
-                                  <td className="px-4 py-3 text-sm text-gray-600">{pos.department || '-'}</td>
-                                  <td className="px-4 py-3 text-sm text-gray-600">{pos.description || '-'}</td>
-                                  <td className="px-4 py-3 text-center text-sm">
-                                    <div className="flex justify-center space-x-2">
-                                      <button
-                                        onClick={() => {
-                                          setEditingPos(pos);
-                                          setPosFormData({ name: pos.name, department: pos.department || '', description: pos.description || '' });
-                                          setShowPosModal(true);
-                                        }}
-                                        className="text-blue-600 hover:text-blue-900"
-                                      >
-                                        <FaEdit />
-                                      </button>
-                                      <button
-                                        onClick={async () => {
-                                          if (window.confirm('Delete this position?')) {
-                                            await deleteDoc(doc(db, `projects/${viewingProject.id}/positions`, pos.id));
-                                            fetchProjectData(viewingProject.id);
-                                          }
-                                        }}
-                                        className="text-red-600 hover:text-red-900"
-                                      >
-                                        <FaTrash />
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'division' && (
-                <div className="space-y-6">
-                  <div>
-                    <div className="flex justify-between items-center mb-4">
-                      <h4 className="text-lg font-semibold text-gray-800">Project Division</h4>
-                      <button
-                        onClick={() => {
-                          setEditingDiv(null);
-                          setDivFormData({ name: '', description: '' });
-                          setShowDivModal(true);
-                        }}
-                        className="px-3 py-1 bg-yellow-600 text-white text-sm rounded-md hover:bg-yellow-700 transition-colors"
-                      >
-                        + Add Division
-                      </button>
-                    </div>
-                    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                      {projectDivisions.length === 0 ? (
-                        <div className="p-4 text-center text-gray-500">
-                          No divisions added yet
-                        </div>
-                      ) : (
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                            {projectDivisions.map((div) => (
-                              <tr key={div.id}>
-                                <td className="px-4 py-3 text-sm font-medium text-gray-900">{div.name}</td>
-                                <td className="px-4 py-3 text-sm text-gray-600">{div.description || '-'}</td>
-                                <td className="px-4 py-3 text-center text-sm">
-                                  <div className="flex justify-center space-x-2">
-                                    <button
-                                      onClick={() => {
-                                        setEditingDiv(div);
-                                        setDivFormData({ name: div.name, description: div.description || '' });
-                                        setShowDivModal(true);
-                                      }}
-                                      className="text-blue-600 hover:text-blue-900"
-                                    >
-                                      <FaEdit />
-                                    </button>
-                                    <button
-                                      onClick={async () => {
-                                        if (window.confirm('Delete this division?')) {
-                                          await deleteDoc(doc(db, `projects/${viewingProject.id}/divisions`, div.id));
-                                          fetchProjectData(viewingProject.id);
-                                        }
-                                      }}
-                                      className="text-red-600 hover:text-red-900"
-                                    >
-                                      <FaTrash />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-200 flex justify-end">
-              <button
-                onClick={() => {
-                  setShowViewModal(false);
-                  setViewingProject(null);
-                }}
-                className="px-6 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition-colors font-medium"
-              >
-                Close
-              </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Department Modal */}
-      {showDeptModal && viewingProject && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-800 mb-4">
-                {editingDept ? 'Edit Department' : 'Add Department'}
-              </h3>
-              <form onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  const data = { name: deptFormData.name.trim(), description: deptFormData.description.trim() };
-                  if (editingDept) {
-                    await updateDoc(doc(db, `projects/${viewingProject.id}/departments`, editingDept.id), data);
-                  } else {
-                    await addDoc(collection(db, `projects/${viewingProject.id}/departments`), data);
-                  }
-                  setShowDeptModal(false);
-                  fetchProjectData(viewingProject.id);
-                } catch (error) {
-                  console.error('Error saving department:', error);
-                  alert('Error saving department');
-                }
-              }}>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-                    <input
-                      type="text"
-                      value={deptFormData.name}
-                      onChange={(e) => setDeptFormData({ ...deptFormData, name: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                    <textarea
-                      value={deptFormData.description}
-                      onChange={(e) => setDeptFormData({ ...deptFormData, description: e.target.value })}
-                      rows="3"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
-                </div>
-                <div className="flex space-x-3 mt-6">
-                  <button type="submit" className="flex-1 bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700">
-                    {editingDept ? 'Update' : 'Add'}
-                  </button>
-                  <button type="button" onClick={() => setShowDeptModal(false)} className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300">
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Position Modal */}
-      {showPosModal && viewingProject && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-800 mb-4">
-                {editingPos ? 'Edit Position' : 'Add Position'}
-              </h3>
-              <form onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  const data = {
-                    name: posFormData.name.trim(),
-                    department: posFormData.department.trim(),
-                    description: posFormData.description.trim()
-                  };
-                  if (editingPos) {
-                    await updateDoc(doc(db, `projects/${viewingProject.id}/positions`, editingPos.id), data);
-                  } else {
-                    await addDoc(collection(db, `projects/${viewingProject.id}/positions`), data);
-                  }
-                  setShowPosModal(false);
-                  fetchProjectData(viewingProject.id);
-                } catch (error) {
-                  console.error('Error saving position:', error);
-                  alert('Error saving position');
-                }
-              }}>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-                    <input
-                      type="text"
-                      value={posFormData.name}
-                      onChange={(e) => setPosFormData({ ...posFormData, name: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Department *</label>
-                    <select
-                      value={posFormData.department}
-                      onChange={(e) => setPosFormData({ ...posFormData, department: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    >
-                      <option value="">Select Department</option>
-                      {departments.map((dept) => (
-                        <option key={dept.id} value={dept.name}>{dept.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                    <textarea
-                      value={posFormData.description}
-                      onChange={(e) => setPosFormData({ ...posFormData, description: e.target.value })}
-                      rows="3"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
-                </div>
-                <div className="flex space-x-3 mt-6">
-                  <button type="submit" className="flex-1 bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700">
-                    {editingPos ? 'Update' : 'Add'}
-                  </button>
-                  <button type="button" onClick={() => setShowPosModal(false)} className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300">
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Division Modal */}
-      {showDivModal && viewingProject && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-800 mb-4">
-                {editingDiv ? 'Edit Division' : 'Add Division'}
-              </h3>
-              <form onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  const data = { name: divFormData.name.trim(), description: divFormData.description.trim() };
-                  if (editingDiv) {
-                    await updateDoc(doc(db, `projects/${viewingProject.id}/divisions`, editingDiv.id), data);
-                  } else {
-                    await addDoc(collection(db, `projects/${viewingProject.id}/divisions`), data);
-                  }
-                  setShowDivModal(false);
-                  fetchProjectData(viewingProject.id);
-                } catch (error) {
-                  console.error('Error saving division:', error);
-                  alert('Error saving division');
-                }
-              }}>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-                    <input
-                      type="text"
-                      value={divFormData.name}
-                      onChange={(e) => setDivFormData({ ...divFormData, name: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                    <textarea
-                      value={divFormData.description}
-                      onChange={(e) => setDivFormData({ ...divFormData, description: e.target.value })}
-                      rows="3"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
-                </div>
-                <div className="flex space-x-3 mt-6">
-                  <button type="submit" className="flex-1 bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700">
-                    {editingDiv ? 'Update' : 'Add'}
-                  </button>
-                  <button type="button" onClick={() => setShowDivModal(false)} className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300">
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Employee to Project Team Modal */}
+      {/* Add/Edit Employee to Project Team Modal */}
       {showTeamModal && viewingProject && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-800 mb-4">Add Employee to Project Team</h3>
+              <h3 className="text-xl font-bold text-gray-800 mb-4">
+                {editingTeamMember ? 'Edit Team Member' : 'Add Employee to Project Team'}
+              </h3>
               <form onSubmit={async (e) => {
                 e.preventDefault();
-                if (!selectedEmployeeId) {
+                if (!teamMemberFormData.employeeId) {
                   alert('Please select an employee');
+                  return;
+                }
+                if (!teamMemberFormData.position) {
+                  alert('Please enter a position');
+                  return;
+                }
+                if (!teamMemberFormData.dailyRate) {
+                  alert('Please enter a daily rate');
                   return;
                 }
 
                 try {
-                  // Check if employee is already in the team
-                  const existingMember = projectTeamMembers.find(
-                    member => member.employeeId === selectedEmployeeId
-                  );
+                  if (editingTeamMember) {
+                    // Update existing team member
+                    const teamMemberData = {
+                      position: teamMemberFormData.position.trim(),
+                      dailyRate: parseFloat(teamMemberFormData.dailyRate) || 0
+                    };
+                    await updateDoc(doc(db, `projects/${viewingProject.id}/teamMembers`, editingTeamMember.id), teamMemberData);
+                    alert('Team member updated successfully!');
+                  } else {
+                    // Check if employee is already in the team
+                    const existingMember = projectTeamMembers.find(
+                      member => member.employeeId === teamMemberFormData.employeeId
+                    );
+                    
+                    if (existingMember) {
+                      alert('This employee is already in the project team');
+                      return;
+                    }
+
+                    const selectedEmployee = employees.find(emp => emp.id === teamMemberFormData.employeeId);
+                    if (!selectedEmployee) {
+                      alert('Employee not found');
+                      return;
+                    }
+
+                    const teamMemberData = {
+                      employeeId: teamMemberFormData.employeeId,
+                      employeeName: selectedEmployee.employeeName,
+                      department: selectedEmployee.department || '',
+                      position: teamMemberFormData.position.trim(),
+                      dailyRate: parseFloat(teamMemberFormData.dailyRate) || 0,
+                      dateAdded: new Date().toISOString()
+                    };
+
+                    await addDoc(collection(db, `projects/${viewingProject.id}/teamMembers`), teamMemberData);
+                    alert('Employee added to project team successfully!');
+                  }
                   
-                  if (existingMember) {
-                    alert('This employee is already in the project team');
-                    return;
-                  }
-
-                  const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeId);
-                  if (!selectedEmployee) {
-                    alert('Employee not found');
-                    return;
-                  }
-
-                  const teamMemberData = {
-                    employeeId: selectedEmployeeId,
-                    employeeName: selectedEmployee.employeeName,
-                    department: selectedEmployee.department || '',
-                    dateAdded: new Date().toISOString()
-                  };
-
-                  await addDoc(collection(db, `projects/${viewingProject.id}/teamMembers`), teamMemberData);
                   setShowTeamModal(false);
-                  setSelectedEmployeeId('');
+                  setEditingTeamMember(null);
+                  setTeamMemberFormData({
+                    employeeId: '',
+                    position: '',
+                    dailyRate: ''
+                  });
                   fetchProjectData(viewingProject.id);
-                  alert('Employee added to project team successfully!');
                 } catch (error) {
-                  console.error('Error adding employee:', error);
-                  alert('Error adding employee. Please try again.');
+                  console.error('Error saving team member:', error);
+                  alert('Error saving team member. Please try again.');
                 }
               }}>
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Select Employee *
+                      Select Employee {!editingTeamMember && '*'}
                     </label>
                     <select
-                      value={selectedEmployeeId}
-                      onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      value={teamMemberFormData.employeeId}
+                      onChange={(e) => {
+                        const empId = e.target.value;
+                        setTeamMemberFormData({ ...teamMemberFormData, employeeId: empId });
+                        // Auto-fill daily rate if available
+                        if (empId && employeeRates[empId]) {
+                          setTeamMemberFormData(prev => ({ ...prev, employeeId: empId, dailyRate: employeeRates[empId].toString() }));
+                        }
+                      }}
+                      required={!editingTeamMember}
+                      disabled={!!editingTeamMember}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:bg-gray-100"
                     >
                       <option value="">Select an employee</option>
                       {employees
-                        .filter(emp => !projectTeamMembers.some(member => member.employeeId === emp.id))
+                        .filter(emp => editingTeamMember ? emp.id === editingTeamMember.employeeId : !projectTeamMembers.some(member => member.employeeId === emp.id))
                         .map((employee) => (
                           <option key={employee.id} value={employee.id}>
                             {employee.employeeName} - {employee.department}
                           </option>
                         ))}
                     </select>
-                    {employees.filter(emp => !projectTeamMembers.some(member => member.employeeId === emp.id)).length === 0 && (
+                    {!editingTeamMember && employees.filter(emp => !projectTeamMembers.some(member => member.employeeId === emp.id)).length === 0 && (
                       <p className="text-xs text-gray-500 mt-1">All employees are already in the project team</p>
                     )}
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Position *
+                    </label>
+                    <input
+                      type="text"
+                      value={teamMemberFormData.position}
+                      onChange={(e) => setTeamMemberFormData({ ...teamMemberFormData, position: e.target.value })}
+                      required
+                      placeholder="Enter position (e.g., Foreman, Engineer, etc.)"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Daily Rate *
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={teamMemberFormData.dailyRate}
+                      onChange={(e) => setTeamMemberFormData({ ...teamMemberFormData, dailyRate: e.target.value })}
+                      required
+                      placeholder="Enter daily rate"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                  {teamMemberFormData.employeeId && !editingTeamMember && employeeRates[teamMemberFormData.employeeId] && (
+                    <div className="bg-blue-50 p-3 rounded-md">
+                      <p className="text-xs text-blue-700">
+                        Default rate from employee profile: {formatCurrency(employeeRates[teamMemberFormData.employeeId])}
+                      </p>
+                    </div>
+                  )}
                 </div>
                 <div className="flex space-x-3 mt-6">
                   <button type="submit" className="flex-1 bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700">
-                    Add Employee
+                    {editingTeamMember ? 'Update' : 'Add Employee'}
                   </button>
                   <button 
                     type="button" 
                     onClick={() => {
                       setShowTeamModal(false);
-                      setSelectedEmployeeId('');
+                      setEditingTeamMember(null);
+                      setTeamMemberFormData({
+                        employeeId: '',
+                        position: '',
+                        dailyRate: ''
+                      });
+                    }} 
+                    className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add/Edit Employee to Project Team Modal */}
+      {showTeamModal && viewingProject && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="p-6">
+              <h3 className="text-xl font-bold text-gray-800 mb-4">
+                {editingTeamMember ? 'Edit Team Member' : 'Add Employee to Project Team'}
+              </h3>
+              <form onSubmit={async (e) => {
+                e.preventDefault();
+                if (!teamMemberFormData.employeeId) {
+                  alert('Please select an employee');
+                  return;
+                }
+                if (!teamMemberFormData.position) {
+                  alert('Please enter a position');
+                  return;
+                }
+                if (!teamMemberFormData.dailyRate) {
+                  alert('Please enter a daily rate');
+                  return;
+                }
+
+                try {
+                  if (editingTeamMember) {
+                    // Update existing team member
+                    const teamMemberData = {
+                      position: teamMemberFormData.position.trim(),
+                      dailyRate: parseFloat(teamMemberFormData.dailyRate) || 0
+                    };
+                    await updateDoc(doc(db, `projects/${viewingProject.id}/teamMembers`, editingTeamMember.id), teamMemberData);
+                    alert('Team member updated successfully!');
+                  } else {
+                    // Check if employee is already in the team
+                    const existingMember = projectTeamMembers.find(
+                      member => member.employeeId === teamMemberFormData.employeeId
+                    );
+                    
+                    if (existingMember) {
+                      alert('This employee is already in the project team');
+                      return;
+                    }
+
+                    const selectedEmployee = employees.find(emp => emp.id === teamMemberFormData.employeeId);
+                    if (!selectedEmployee) {
+                      alert('Employee not found');
+                      return;
+                    }
+
+                    const teamMemberData = {
+                      employeeId: teamMemberFormData.employeeId,
+                      employeeName: selectedEmployee.employeeName,
+                      department: selectedEmployee.department || '',
+                      position: teamMemberFormData.position.trim(),
+                      dailyRate: parseFloat(teamMemberFormData.dailyRate) || 0,
+                      dateAdded: new Date().toISOString()
+                    };
+
+                    await addDoc(collection(db, `projects/${viewingProject.id}/teamMembers`), teamMemberData);
+                    alert('Employee added to project team successfully!');
+                  }
+                  
+                  setShowTeamModal(false);
+                  setEditingTeamMember(null);
+                  setTeamMemberFormData({
+                    employeeId: '',
+                    position: '',
+                    dailyRate: ''
+                  });
+                  fetchProjectData(viewingProject.id);
+                } catch (error) {
+                  console.error('Error saving team member:', error);
+                  alert('Error saving team member. Please try again.');
+                }
+              }}>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Select Employee {!editingTeamMember && '*'}
+                    </label>
+                    <select
+                      value={teamMemberFormData.employeeId}
+                      onChange={(e) => {
+                        const empId = e.target.value;
+                        setTeamMemberFormData({ ...teamMemberFormData, employeeId: empId });
+                        // Auto-fill daily rate if available
+                        if (empId && employeeRates[empId]) {
+                          setTeamMemberFormData(prev => ({ ...prev, employeeId: empId, dailyRate: employeeRates[empId].toString() }));
+                        }
+                      }}
+                      required={!editingTeamMember}
+                      disabled={!!editingTeamMember}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:bg-gray-100"
+                    >
+                      <option value="">Select an employee</option>
+                      {employees
+                        .filter(emp => editingTeamMember ? emp.id === editingTeamMember.employeeId : !projectTeamMembers.some(member => member.employeeId === emp.id))
+                        .map((employee) => (
+                          <option key={employee.id} value={employee.id}>
+                            {employee.employeeName} - {employee.department}
+                          </option>
+                        ))}
+                    </select>
+                    {!editingTeamMember && employees.filter(emp => !projectTeamMembers.some(member => member.employeeId === emp.id)).length === 0 && (
+                      <p className="text-xs text-gray-500 mt-1">All employees are already in the project team</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Position *
+                    </label>
+                    <input
+                      type="text"
+                      value={teamMemberFormData.position}
+                      onChange={(e) => setTeamMemberFormData({ ...teamMemberFormData, position: e.target.value })}
+                      required
+                      placeholder="Enter position (e.g., Foreman, Engineer, etc.)"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Daily Rate *
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={teamMemberFormData.dailyRate}
+                      onChange={(e) => setTeamMemberFormData({ ...teamMemberFormData, dailyRate: e.target.value })}
+                      required
+                      placeholder="Enter daily rate"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                  {teamMemberFormData.employeeId && !editingTeamMember && employeeRates[teamMemberFormData.employeeId] && (
+                    <div className="bg-blue-50 p-3 rounded-md">
+                      <p className="text-xs text-blue-700">
+                        Default rate from employee profile: {formatCurrency(employeeRates[teamMemberFormData.employeeId])}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="flex space-x-3 mt-6">
+                  <button type="submit" className="flex-1 bg-yellow-600 text-white py-2 rounded-md hover:bg-yellow-700">
+                    {editingTeamMember ? 'Update' : 'Add Employee'}
+                  </button>
+                  <button 
+                    type="button" 
+                    onClick={() => {
+                      setShowTeamModal(false);
+                      setEditingTeamMember(null);
+                      setTeamMemberFormData({
+                        employeeId: '',
+                        position: '',
+                        dailyRate: ''
+                      });
                     }} 
                     className="flex-1 bg-gray-200 text-gray-800 py-2 rounded-md hover:bg-gray-300"
                   >
