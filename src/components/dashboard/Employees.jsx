@@ -210,8 +210,18 @@ const Employees = () => {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                           employee.department === 'Production' 
-                            ? 'bg-blue-100 text-blue-800' 
-                            : 'bg-purple-100 text-purple-800'
+                            ? 'bg-blue-100 text-blue-800'
+                            : employee.department === 'Logistics'
+                            ? 'bg-purple-100 text-purple-800'
+                            : employee.department === 'Engineering'
+                            ? 'bg-green-100 text-green-800'
+                            : employee.department === 'Admin'
+                            ? 'bg-yellow-100 text-yellow-800'
+                            : employee.department === 'SES'
+                            ? 'bg-pink-100 text-pink-800'
+                            : employee.department === 'QA'
+                            ? 'bg-indigo-100 text-indigo-800'
+                            : 'bg-gray-100 text-gray-800'
                         }`}>
                           {employee.department}
                         </span>
@@ -354,6 +364,10 @@ const Employees = () => {
                       <option value="">Select Department</option>
                       <option value="Production">Production</option>
                       <option value="Logistics">Logistics</option>
+                      <option value="Engineering">Engineering</option>
+                      <option value="Admin">Admin</option>
+                      <option value="SES">SES</option>
+                      <option value="QA">QA</option>
                     </select>
                   </div>
 
