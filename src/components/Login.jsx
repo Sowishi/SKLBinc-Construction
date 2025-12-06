@@ -46,7 +46,7 @@ const Login = ({ onLogin }) => {
             {/* Header */}
             <div className="text-center mb-8">
               <div className="text-6xl mb-4">🏗️</div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">SKLBinc Construction</h1>
+              <h1 className="text-3xl font-bold text-white text-gray-900 mb-2">SKLBinc Construction</h1>
               <p className="text-gray-600">Admin Dashboard Login</p>
             </div>
 
@@ -104,14 +104,7 @@ const Login = ({ onLogin }) => {
               </Button>
             </form>
 
-            {/* Demo Credentials */}
-            <div className="mt-8 p-4 bg-gray-50 rounded-lg">
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">Demo Credentials:</h3>
-              <div className="text-sm text-gray-600 space-y-1">
-                <p><strong>Username:</strong> admin</p>
-                <p><strong>Password:</strong> admin123</p>
-              </div>
-            </div>
+      
 
             {/* Back to Landing */}
             <div className="mt-6 text-center">
