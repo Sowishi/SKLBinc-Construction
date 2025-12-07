@@ -19,6 +19,7 @@ const Projects = () => {
     dailyRate: ''
   });
   const [employeeRates, setEmployeeRates] = useState({});
+  const [activeTab, setActiveTab] = useState('projectTeam'); // 'projectTeam' or 'departmentPositions'
   const [formData, setFormData] = useState({
     startDate: '',
     endDate: '',
@@ -318,6 +319,7 @@ const Projects = () => {
                           <button
                             onClick={() => {
                               setViewingProject(project);
+                              setActiveTab('projectTeam');
                               setShowViewModal(true);
                             }}
                             className="text-green-600 hover:text-green-900 transition-colors"
@@ -491,6 +493,7 @@ const Projects = () => {
                   onClick={() => {
                     setShowViewModal(false);
                     setViewingProject(null);
+                    setActiveTab('projectTeam');
                   }}
                   className="text-gray-400 hover:text-gray-600 text-2xl"
                 >
@@ -499,10 +502,37 @@ const Projects = () => {
               </div>
             </div>
 
-            {/* Project Team Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <div>
-                <div className="space-y-6">
+            {/* Project Team Content with Tabs */}
+            <div className="flex-1 overflow-y-auto flex flex-col">
+              {/* Tab Navigation */}
+              <div className="border-b border-gray-200 px-6">
+                <nav className="-mb-px flex space-x-8">
+                  <button
+                    onClick={() => setActiveTab('projectTeam')}
+                    className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                      activeTab === 'projectTeam'
+                        ? 'border-yellow-500 text-yellow-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
+                  >
+                    Project Team
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('departmentPositions')}
+                    className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                      activeTab === 'departmentPositions'
+                        ? 'border-yellow-500 text-yellow-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
+                  >
+                    Department and Positions
+                  </button>
+                </nav>
+              </div>
+
+              {/* Tab Content */}
+              <div className="flex-1 overflow-y-auto p-6">
+                {activeTab === 'projectTeam' ? (
                   <div>
                     <div className="flex justify-between items-center mb-4">
                       <h4 className="text-lg font-semibold text-gray-800">Project Team</h4>
@@ -530,10 +560,7 @@ const Projects = () => {
                         <table className="min-w-full divide-y divide-gray-200">
                           <thead className="bg-gray-50">
                             <tr>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee Name</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Position</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Daily Rate</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Hired</th>
                               <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
                             </tr>
@@ -545,15 +572,6 @@ const Projects = () => {
                                 <tr key={member.id}>
                                   <td className="px-4 py-3 text-sm font-medium text-gray-900">
                                     {employee ? employee.employeeName : member.employeeName || 'Unknown'}
-                                  </td>
-                                  <td className="px-4 py-3 text-sm text-gray-600">
-                                    {employee ? employee.department : '-'}
-                                  </td>
-                                  <td className="px-4 py-3 text-sm text-gray-600">
-                                    {member.position || '-'}
-                                  </td>
-                                  <td className="px-4 py-3 text-sm text-gray-600">
-                                    {member.dailyRate ? formatCurrency(parseFloat(member.dailyRate)) : '-'}
                                   </td>
                                   <td className="px-4 py-3 text-sm text-gray-600">
                                     {employee && employee.dateHired ? new Date(employee.dateHired).toLocaleDateString() : '-'}
@@ -603,7 +621,104 @@ const Projects = () => {
                       )}
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div>
+                    <div className="flex justify-between items-center mb-4">
+                      <h4 className="text-lg font-semibold text-gray-800">Department and Positions</h4>
+                      <button
+                        onClick={() => {
+                          setEditingTeamMember(null);
+                          setTeamMemberFormData({
+                            employeeId: '',
+                            position: '',
+                            dailyRate: ''
+                          });
+                          setShowTeamModal(true);
+                        }}
+                        className="px-3 py-1 bg-yellow-600 text-white text-sm rounded-md hover:bg-yellow-700 transition-colors"
+                      >
+                        + Add Employee
+                      </button>
+                    </div>
+                    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                      {projectTeamMembers.length === 0 ? (
+                        <div className="p-4 text-center text-gray-500">
+                          No employees added to this project yet
+                        </div>
+                      ) : (
+                        <table className="min-w-full divide-y divide-gray-200">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee Name</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Position</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Daily Rate</th>
+                              <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {projectTeamMembers.map((member) => {
+                              const employee = employees.find(emp => emp.id === member.employeeId);
+                              return (
+                                <tr key={member.id}>
+                                  <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                                    {employee ? employee.employeeName : member.employeeName || 'Unknown'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
+                                    {employee ? employee.department : '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
+                                    {member.position || '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-600">
+                                    {member.dailyRate ? formatCurrency(parseFloat(member.dailyRate)) : '-'}
+                                  </td>
+                                  <td className="px-4 py-3 text-center text-sm">
+                                    <div className="flex justify-center space-x-2">
+                                      <button
+                                        onClick={() => {
+                                          setEditingTeamMember(member);
+                                          setTeamMemberFormData({
+                                            employeeId: member.employeeId,
+                                            position: member.position || '',
+                                            dailyRate: member.dailyRate || ''
+                                          });
+                                          setShowTeamModal(true);
+                                        }}
+                                        className="text-blue-600 hover:text-blue-900 transition-colors"
+                                        title="Edit"
+                                      >
+                                        <FaEdit />
+                                      </button>
+                                      <button
+                                        onClick={async () => {
+                                          if (window.confirm('Remove this employee from the project?')) {
+                                            try {
+                                              await deleteDoc(doc(db, `projects/${viewingProject.id}/teamMembers`, member.id));
+                                              fetchProjectData(viewingProject.id);
+                                              alert('Employee removed from project successfully!');
+                                            } catch (error) {
+                                              console.error('Error removing employee:', error);
+                                              alert('Error removing employee. Please try again.');
+                                            }
+                                          }
+                                        }}
+                                        className="text-red-600 hover:text-red-900 transition-colors"
+                                        title="Remove"
+                                      >
+                                        <FaTrash />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
