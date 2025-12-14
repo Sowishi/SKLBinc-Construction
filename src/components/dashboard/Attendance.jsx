@@ -14,9 +14,11 @@ const Attendance = () => {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewData, setPreviewData] = useState(null);
   const [excelFile, setExcelFile] = useState(null);
+  const [employeeRates, setEmployeeRates] = useState({});
 
   useEffect(() => {
     fetchEmployees();
+    fetchEmployeeRates();
     // Update clock every second
     const timer = setInterval(() => {
       setCurrentTime(new Date());
@@ -55,6 +57,77 @@ const Attendance = () => {
     } catch (error) {
       console.error('Error fetching employees:', error);
       alert('Error fetching employees. Please try again.');
+    }
+  };
+
+  const fetchEmployeeRates = async () => {
+    try {
+      const ratesRef = collection(db, 'employeeRates');
+      const querySnapshot = await getDocs(ratesRef);
+      const ratesData = {};
+      
+      querySnapshot.docs.forEach(doc => {
+        const data = doc.data();
+        // If rateType is 'hourly', use it directly. Otherwise, calculate from daily rate
+        if (data.rateType === 'hourly') {
+          ratesData[data.employeeId] = data.rate;
+        } else {
+          // Legacy: if stored as daily rate, calculate hourly
+          ratesData[data.employeeId] = data.rate / 8;
+        }
+      });
+      
+      setEmployeeRates(ratesData);
+    } catch (error) {
+      console.error('Error fetching employee rates:', error);
+    }
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'PHP',
+      minimumFractionDigits: 2
+    }).format(parseFloat(amount) || 0);
+  };
+
+  const handleHourlyRateChange = async (employeeId, value) => {
+    // Allow only numbers and decimal point
+    const numericValue = value.replace(/[^0-9.]/g, '');
+    
+    // Update local state
+    setEmployeeRates(prev => ({
+      ...prev,
+      [employeeId]: numericValue
+    }));
+
+    // Save to employeeRates collection
+    try {
+      const hourlyRate = parseFloat(numericValue) || 0;
+      if (hourlyRate === 0 && numericValue === '') {
+        // Don't save empty values
+        return;
+      }
+
+      const rateData = {
+        employeeId: employeeId,
+        rate: hourlyRate, // Store as hourly rate
+        rateType: 'hourly', // Mark as hourly rate
+        updatedAt: new Date().toISOString()
+      };
+
+      // Check if rate exists
+      const ratesRef = collection(db, 'employeeRates');
+      const q = query(ratesRef, where('employeeId', '==', employeeId));
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        await updateDoc(doc(db, 'employeeRates', querySnapshot.docs[0].id), rateData);
+      } else {
+        await addDoc(collection(db, 'employeeRates'), rateData);
+      }
+    } catch (error) {
+      console.error('Error saving hourly rate:', error);
     }
   };
 
@@ -561,6 +634,9 @@ const Attendance = () => {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Employee Name
                 </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-blue-50">
+                  Hourly Rate<br /><span className="text-xs font-normal">(PHP/hour)</span>
+                </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-green-50">
                   RT<br /><span className="text-xs font-normal">(Regular Time)</span>
                 </th>
@@ -578,68 +654,85 @@ const Attendance = () => {
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
                     Loading...
                   </td>
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
                     No employees found. Please add employees first.
                   </td>
                 </tr>
               ) : (
-                employees.map((employee) => (
-                  <tr key={employee.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {employee.employeeName}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center bg-green-50">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={attendanceData[employee.id]?.rt || ''}
-                        onChange={(e) => handleInputChange(employee.id, 'rt', e.target.value)}
-                        onBlur={() => handleSaveAttendance(employee.id, 'rt')}
-                        placeholder="0.0"
-                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 placeholder:text-gray-400"
-                      />
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center bg-blue-50">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={attendanceData[employee.id]?.ot || ''}
-                        onChange={(e) => handleInputChange(employee.id, 'ot', e.target.value)}
-                        onBlur={() => handleSaveAttendance(employee.id, 'ot')}
-                        placeholder="0.0"
-                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
-                      />
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center bg-red-50">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={attendanceData[employee.id]?.np || ''}
-                        onChange={(e) => handleInputChange(employee.id, 'np', e.target.value)}
-                        onBlur={() => handleSaveAttendance(employee.id, 'np')}
-                        placeholder="0.0"
-                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 placeholder:text-gray-400"
-                      />
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center bg-yellow-50">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={attendanceData[employee.id]?.hh || ''}
-                        onChange={(e) => handleInputChange(employee.id, 'hh', e.target.value)}
-                        onBlur={() => handleSaveAttendance(employee.id, 'hh')}
-                        placeholder="0.0"
-                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 placeholder:text-gray-400"
-                      />
-                    </td>
-                  </tr>
-                ))
+                employees.map((employee) => {
+                  const hourlyRate = parseFloat(employeeRates[employee.id]) || 0;
+                  
+                  return (
+                    <tr key={employee.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        {employee.employeeName}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center bg-blue-50">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={employeeRates[employee.id] || ''}
+                          onChange={(e) => handleHourlyRateChange(employee.id, e.target.value)}
+                          onBlur={() => {
+                            // Rate is saved on change, but we can add confirmation here if needed
+                          }}
+                          placeholder="0.00"
+                          className="w-28 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400 bg-white"
+                        />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center bg-green-50">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={attendanceData[employee.id]?.rt || ''}
+                          onChange={(e) => handleInputChange(employee.id, 'rt', e.target.value)}
+                          onBlur={() => handleSaveAttendance(employee.id, 'rt')}
+                          placeholder="0.0"
+                          className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 placeholder:text-gray-400"
+                        />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center bg-blue-50">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={attendanceData[employee.id]?.ot || ''}
+                          onChange={(e) => handleInputChange(employee.id, 'ot', e.target.value)}
+                          onBlur={() => handleSaveAttendance(employee.id, 'ot')}
+                          placeholder="0.0"
+                          className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
+                        />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center bg-red-50">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={attendanceData[employee.id]?.np || ''}
+                          onChange={(e) => handleInputChange(employee.id, 'np', e.target.value)}
+                          onBlur={() => handleSaveAttendance(employee.id, 'np')}
+                          placeholder="0.0"
+                          className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 placeholder:text-gray-400"
+                        />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center bg-yellow-50">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={attendanceData[employee.id]?.hh || ''}
+                          onChange={(e) => handleInputChange(employee.id, 'hh', e.target.value)}
+                          onBlur={() => handleSaveAttendance(employee.id, 'hh')}
+                          placeholder="0.0"
+                          className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 placeholder:text-gray-400"
+                        />
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

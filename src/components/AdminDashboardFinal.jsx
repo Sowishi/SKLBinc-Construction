@@ -54,7 +54,6 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
           items: [
             { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
             { id: 'reports', label: 'Generate Reports', icon: FaFileAlt },
-            { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
           ]
         }
       ];

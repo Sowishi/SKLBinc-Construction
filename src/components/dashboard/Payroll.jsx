@@ -65,7 +65,14 @@ const Payroll = () => {
       const ratesData = {};
       
       querySnapshot.docs.forEach(doc => {
-        ratesData[doc.data().employeeId] = doc.data().rate;
+        const data = doc.data();
+        // If rateType is 'hourly', use it directly. Otherwise, calculate from daily rate (legacy)
+        if (data.rateType === 'hourly') {
+          ratesData[data.employeeId] = data.rate; // Already hourly
+        } else {
+          // Legacy: if stored as daily rate, calculate hourly
+          ratesData[data.employeeId] = data.rate / 8;
+        }
       });
 
       const initialRates = {};
@@ -78,9 +85,14 @@ const Payroll = () => {
     }
   };
 
-  // Helper function to calculate hourly rate from daily rate
-  const calculateHourlyRate = (dailyRate) => {
-    return dailyRate / 8;
+  // Helper function to get hourly rate (now stored directly as hourly)
+  const getHourlyRate = (rateValue) => {
+    return parseFloat(rateValue) || 0;
+  };
+
+  // Helper function to calculate daily rate from hourly rate
+  const calculateDailyRate = (hourlyRate) => {
+    return hourlyRate * 8;
   };
 
   // Helper function to calculate overtime hourly rate based on day type
@@ -158,8 +170,9 @@ const Payroll = () => {
 
       // Calculate payroll for each employee
       employees.forEach(employee => {
-        const dailyRate = parseFloat(employeeRates[employee.id]) || 0;
-        if (dailyRate === 0) {
+        // Get hourly rate (now stored directly as hourly in employeeRates)
+        const hourlyRate = getHourlyRate(employeeRates[employee.id]);
+        if (hourlyRate === 0) {
           calculations[employee.id] = {
             rtHours: 0,
             otHours: 0,
@@ -171,13 +184,14 @@ const Payroll = () => {
             nightDifferential: 0,
             halfDayPay: 0,
             totalPay: 0,
-            hourlyRate: 0
+            hourlyRate: 0,
+            dailyRate: 0
           };
           return;
         }
 
-        // Step 1: Calculate hourly rate from daily rate
-        const hourlyRate = calculateHourlyRate(dailyRate);
+        // Calculate daily rate from hourly rate (for display and calculations)
+        const dailyRate = calculateDailyRate(hourlyRate);
 
         // Filter attendances for this employee
         const employeeAttendances = allAttendances.filter(
@@ -273,7 +287,7 @@ const Payroll = () => {
           },
           netPay: parseFloat(netPay.toFixed(2)),
           hourlyRate: parseFloat(hourlyRate.toFixed(2)),
-          dailyRate: dailyRate
+          dailyRate: parseFloat(dailyRate.toFixed(2))
         };
       });
 
