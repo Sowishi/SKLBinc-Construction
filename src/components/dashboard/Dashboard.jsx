@@ -85,10 +85,23 @@ const Dashboard = () => {
         return attDate >= startOfMonth && attDate <= endOfMonth;
       });
 
+      // Helper function to calculate hourly rate from daily rate
+      const calculateHourlyRate = (dailyRate) => {
+        return dailyRate / 8;
+      };
+
+      // Helper function to calculate overtime hourly rate (default to regular day)
+      const calculateOTHourlyRate = (hourlyRate) => {
+        return hourlyRate * 1.25; // Regular day OT multiplier
+      };
+
       let totalPayroll = 0;
       employees.forEach(emp => {
-        const rate = parseFloat(rates[emp.id]) || 0;
-        if (rate === 0) return;
+        const dailyRate = parseFloat(rates[emp.id]) || 0;
+        if (dailyRate === 0) return;
+
+        // Calculate hourly rate
+        const hourlyRate = calculateHourlyRate(dailyRate);
 
         const empAttendances = monthlyAttendances.filter(att => att.employeeName === emp.employeeName);
         let rtHours = 0;
@@ -102,9 +115,18 @@ const Dashboard = () => {
           else if (att.attendanceType === 'HH') hhHours += hours;
         });
 
-        const regularPay = rtHours * rate;
-        const overtimePay = otHours * (rate * 1.5);
-        const halfDayPay = hhHours * (rate * 0.5);
+        // Calculate regular pay (daily rate for full days, hourly for partial)
+        const fullDays = Math.floor(rtHours / 8);
+        const partialHours = rtHours % 8;
+        const regularPay = (fullDays * dailyRate) + (partialHours * hourlyRate);
+
+        // Calculate overtime pay
+        const otHourlyRate = calculateOTHourlyRate(hourlyRate);
+        const overtimePay = otHours * otHourlyRate;
+
+        // Calculate half day pay
+        const halfDayPay = hhHours * hourlyRate * 0.5;
+
         totalPayroll += regularPay + overtimePay + halfDayPay;
       });
 

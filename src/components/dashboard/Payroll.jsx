@@ -72,6 +72,32 @@ const Payroll = () => {
     }
   };
 
+  // Helper function to calculate hourly rate from daily rate
+  const calculateHourlyRate = (dailyRate) => {
+    return dailyRate / 8;
+  };
+
+  // Helper function to calculate overtime hourly rate based on day type
+  const calculateOTHourlyRate = (hourlyRate, dayType = 'regular') => {
+    switch (dayType.toLowerCase()) {
+      case 'regular':
+        return hourlyRate * 1.25;
+      case 'rest':
+      case 'special':
+        return hourlyRate * 1.69;
+      case 'holiday':
+        return hourlyRate * 2.60;
+      default:
+        return hourlyRate * 1.25; // Default to regular day OT
+    }
+  };
+
+  // Helper function to calculate night differential
+  const calculateNightDifferential = (hourlyRate, nightHours) => {
+    // NSD is 10% of hourly rate for each night hour
+    return (hourlyRate * 0.10) * nightHours;
+  };
+
   const calculatePayroll = async () => {
     try {
       setLoading(true);
@@ -95,8 +121,8 @@ const Payroll = () => {
 
       // Calculate payroll for each employee
       employees.forEach(employee => {
-        const rate = parseFloat(employeeRates[employee.id]) || 0;
-        if (rate === 0) {
+        const dailyRate = parseFloat(employeeRates[employee.id]) || 0;
+        if (dailyRate === 0) {
           calculations[employee.id] = {
             rtHours: 0,
             otHours: 0,
@@ -105,10 +131,16 @@ const Payroll = () => {
             totalHours: 0,
             regularPay: 0,
             overtimePay: 0,
-            totalPay: 0
+            nightDifferential: 0,
+            halfDayPay: 0,
+            totalPay: 0,
+            hourlyRate: 0
           };
           return;
         }
+
+        // Step 1: Calculate hourly rate from daily rate
+        const hourlyRate = calculateHourlyRate(dailyRate);
 
         // Filter attendances for this employee
         const employeeAttendances = allAttendances.filter(
@@ -119,12 +151,15 @@ const Payroll = () => {
         let otHours = 0;
         let npHours = 0;
         let hhHours = 0;
+        let nightHours = 0; // Track night hours for NSD calculation
 
         employeeAttendances.forEach(att => {
           const hours = parseFloat(att.hoursWorked) || 0;
           switch (att.attendanceType) {
             case 'RT':
               rtHours += hours;
+              // Check if night shift (assuming night hours are tracked separately or in remarks)
+              // For now, we'll need to add night shift tracking later
               break;
             case 'OT':
               otHours += hours;
@@ -139,10 +174,28 @@ const Payroll = () => {
         });
 
         const totalHours = rtHours + otHours + hhHours;
-        const regularPay = rtHours * rate;
-        const overtimePay = otHours * (rate * 1.5); // Overtime is usually 1.5x
-        const halfDayPay = hhHours * (rate * 0.5); // Half day is 0.5x
-        const totalPay = regularPay + overtimePay + halfDayPay;
+
+        // Step 2: Calculate regular pay (daily rate for full 8-hour days, hourly for partial)
+        // For RT hours, calculate based on daily rate
+        const fullDays = Math.floor(rtHours / 8);
+        const partialHours = rtHours % 8;
+        const regularPay = (fullDays * dailyRate) + (partialHours * hourlyRate);
+
+        // Step 3: Calculate overtime pay
+        // Get day type from attendance (default to 'regular' if not specified)
+        // For now, we'll use regular day OT multiplier (1.25) for all OT hours
+        // TODO: Add day type tracking to attendance records to support rest day, special holiday, and regular holiday OT
+        const otHourlyRate = calculateOTHourlyRate(hourlyRate, 'regular');
+        const overtimePay = otHours * otHourlyRate;
+
+        // Step 4: Calculate night differential (10% of hourly rate for night hours)
+        const nightDifferential = calculateNightDifferential(hourlyRate, nightHours);
+
+        // Step 5: Calculate half day pay
+        const halfDayPay = hhHours * hourlyRate * 0.5;
+
+        // Step 6: Calculate total daily wage
+        const totalPay = regularPay + overtimePay + nightDifferential + halfDayPay;
 
         calculations[employee.id] = {
           rtHours: rtHours.toFixed(2),
@@ -152,8 +205,10 @@ const Payroll = () => {
           totalHours: totalHours.toFixed(2),
           regularPay: regularPay.toFixed(2),
           overtimePay: overtimePay.toFixed(2),
+          nightDifferential: nightDifferential.toFixed(2),
           halfDayPay: halfDayPay.toFixed(2),
-          totalPay: totalPay.toFixed(2)
+          totalPay: totalPay.toFixed(2),
+          hourlyRate: hourlyRate.toFixed(2)
         };
       });
 
@@ -271,13 +326,15 @@ const Payroll = () => {
               <thead>
                 <tr style={{ backgroundColor: '#fbbf24', color: '#000' }}>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left', fontWeight: 'bold' }}>Employee Name</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Rate/Hr</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Daily Rate</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Hourly Rate</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>RT</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>HH</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Hrs</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Regular Pay</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT Pay</th>
+                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>NSD</th>
                   <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Pay</th>
                 </tr>
               </thead>
@@ -289,12 +346,14 @@ const Payroll = () => {
                     <tr key={employee.id} style={{ backgroundColor: index % 2 === 0 ? '#fff' : '#f9fafb' }}>
                       <td style={{ padding: '6px', border: '1px solid #ddd' }}>{employee.employeeName}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(rate)}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(parseFloat(calc.hourlyRate || 0))}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.rtHours}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.otHours}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.hhHours}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.totalHours}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.regularPay)}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.overtimePay)}</td>
+                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.nightDifferential || 0)}</td>
                       <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold', color: '#059669' }}>{formatCurrency(calc.totalPay)}</td>
                     </tr>
                   );
@@ -302,7 +361,7 @@ const Payroll = () => {
               </tbody>
               <tfoot>
                 <tr style={{ backgroundColor: '#e5e7eb', fontWeight: 'bold' }}>
-                  <td colSpan="8" style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>Grand Total:</td>
+                  <td colSpan="10" style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>Grand Total:</td>
                   <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', color: '#059669' }}>{formatCurrency(calculateTotalPayroll())}</td>
                 </tr>
               </tfoot>
@@ -352,7 +411,10 @@ const Payroll = () => {
                   Employee Name
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Rate/Hour
+                  Daily Rate<br /><span className="text-xs font-normal">(8 hours)</span>
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Hourly Rate
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-green-50">
                   RT Hours
@@ -371,6 +433,9 @@ const Payroll = () => {
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Overtime Pay
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-purple-50">
+                  Night Diff (NSD)
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-green-100">
                   Total Pay
@@ -399,7 +464,9 @@ const Payroll = () => {
                     totalHours: 0,
                     regularPay: 0,
                     overtimePay: 0,
-                    totalPay: 0
+                    nightDifferential: 0,
+                    totalPay: 0,
+                    hourlyRate: 0
                   };
 
                   return (
@@ -415,6 +482,9 @@ const Payroll = () => {
                           placeholder="0.00"
                           className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
                         />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-600">
+                        {calculation.hourlyRate ? formatCurrency(parseFloat(calculation.hourlyRate)) : '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-green-50">
                         {calculation.rtHours}
@@ -434,6 +504,9 @@ const Payroll = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">
                         {formatCurrency(calculation.overtimePay)}
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-purple-50">
+                        {formatCurrency(calculation.nightDifferential)}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-bold text-green-700 bg-green-50">
                         {formatCurrency(calculation.totalPay)}
                       </td>
@@ -445,7 +518,7 @@ const Payroll = () => {
             {employees.length > 0 && Object.keys(payrollCalculations).length > 0 && (
               <tfoot className="bg-gray-100">
                 <tr>
-                  <td colSpan="8" className="px-6 py-3 text-right text-sm font-bold text-gray-900">
+                  <td colSpan="9" className="px-6 py-3 text-right text-sm font-bold text-gray-900">
                     Grand Total:
                   </td>
                   <td className="px-6 py-3 text-center text-sm font-bold text-green-700">
@@ -461,12 +534,38 @@ const Payroll = () => {
       {/* Info Box */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <h3 className="text-sm font-semibold text-blue-900 mb-2">Payroll Calculation Rules:</h3>
-        <ul className="text-sm text-blue-800 space-y-1">
-          <li>• <strong>RT (Regular Time):</strong> Rate × Hours</li>
-          <li>• <strong>OT (Overtime):</strong> Rate × 1.5 × Hours</li>
-          <li>• <strong>HH (Half Day):</strong> Rate × 0.5 × Hours</li>
-          <li>• <strong>NP (No Pay):</strong> Not included in calculation</li>
-        </ul>
+        <div className="text-sm text-blue-800 space-y-2">
+          <div>
+            <strong>Step 1: Calculate Hourly Rate</strong>
+            <p className="ml-4 text-xs">Hourly Rate = Daily Rate ÷ 8 hours</p>
+            <p className="ml-4 text-xs">Example: ₱800 ÷ 8 = ₱100/hour</p>
+          </div>
+          <div>
+            <strong>Step 2: Calculate Overtime Hourly Rate</strong>
+            <ul className="ml-4 text-xs space-y-1">
+              <li>• <strong>Regular Day OT:</strong> Hourly Rate × 1.25</li>
+              <li>• <strong>Rest Day / Special Holiday OT:</strong> Hourly Rate × 1.69</li>
+              <li>• <strong>Regular Holiday OT:</strong> Hourly Rate × 2.60</li>
+            </ul>
+          </div>
+          <div>
+            <strong>Step 3: Calculate Total Overtime Pay</strong>
+            <p className="ml-4 text-xs">Overtime Pay = OT Hourly Rate × OT Hours</p>
+          </div>
+          <div>
+            <strong>Step 4: Calculate Regular Pay</strong>
+            <p className="ml-4 text-xs">Regular Pay = (Full Days × Daily Rate) + (Partial Hours × Hourly Rate)</p>
+          </div>
+          <div>
+            <strong>Step 5: Night Differential (NSD)</strong>
+            <p className="ml-4 text-xs">NSD = (Hourly Rate × 10%) × Night Hours</p>
+            <p className="ml-4 text-xs">Example: ₱100 × 10% = ₱10/hour for night hours</p>
+          </div>
+          <div>
+            <strong>Step 6: Total Daily Wage</strong>
+            <p className="ml-4 text-xs">Total Pay = Regular Pay + Overtime Pay + Night Differential + Half Day Pay</p>
+          </div>
+        </div>
       </div>
     </div>
   );
