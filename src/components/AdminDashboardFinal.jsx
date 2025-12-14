@@ -27,6 +27,7 @@ import {
   FaFileAlt,
   FaUserCircle
 } from 'react-icons/fa';
+import Holidays from './dashboard/Holidays.jsx';
 
 const AdminDashboardFinal = ({ onLogout, user }) => {
   const [activeSection, setActiveSection] = useState('dashboard');
@@ -38,7 +39,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
 
   // Filter menu sections based on user role
   const getMenuSections = () => {
-    // Warehouse In Charge: Only Dashboard, Transactions, Inventory, Reports
+    // Warehouse In Charge: Only Dashboard, Transactions, Inventory, Reports, Holidays
     if (user?.role === 'Warehouse In Charge') {
       return [
         {
@@ -52,7 +53,8 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
           title: 'Inventory Management',
           items: [
             { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
-            { id: 'reports', label: 'Generate Reports', icon: FaFileAlt }
+            { id: 'reports', label: 'Generate Reports', icon: FaFileAlt },
+            { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
           ]
         }
       ];
@@ -134,7 +136,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
     if (!user) return;
     
     const restrictedSectionsForAdmin = ['transactions', 'user-account'];
-    const restrictedSectionsForWarehouse = ['payroll', 'employees', 'attendance', 'user-account'];
+    const restrictedSectionsForWarehouse = ['payroll', 'employees', 'attendance', 'user-account', 'projects'];
     
     if (user.role === 'Admin' && restrictedSectionsForAdmin.includes(activeSection)) {
       setActiveSection('dashboard');
@@ -149,7 +151,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
   const renderContent = () => {
     // Check role-based access restrictions
     const restrictedSectionsForAdmin = ['transactions', 'user-account'];
-    const restrictedSectionsForWarehouse = ['payroll', 'employees', 'attendance', 'user-account'];
+    const restrictedSectionsForWarehouse = ['payroll', 'employees', 'attendance', 'user-account', 'projects'];
     
     if (user?.role === 'Admin' && restrictedSectionsForAdmin.includes(activeSection)) {
       setActiveSection('dashboard');
@@ -165,12 +167,12 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
       case 'transactions':
         // Super Admin and Warehouse In Charge can access
         if (user?.role !== 'Super Admin' && user?.role !== 'Warehouse In Charge') {
-          return <Dashboard />;
+          return <Dashboard user={user} />;
         }
-        return <Transactions />;
+        return <Transactions user={user} />;
       
       case 'dashboard':
-        return <Dashboard />;
+        return <Dashboard user={user} />;
       
       case 'projects':
         return <Projects />;
@@ -201,6 +203,10 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
       
       case 'reports':
         return <Reports />;
+      
+      case 'holidays':
+        // Warehouse In Charge can view, Super Admin and Admin can manage
+        return <Holidays user={user} />;
       
       case 'user-account':
         // Only Super Admin can access

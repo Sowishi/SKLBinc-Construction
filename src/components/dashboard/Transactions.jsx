@@ -3,7 +3,7 @@ import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs, query, orderBy 
 import { db } from '../../../firebase.js';
 import { FaEdit, FaTrash } from 'react-icons/fa';
 
-const Transactions = () => {
+const Transactions = ({ user }) => {
   const [transactions, setTransactions] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
@@ -361,6 +361,9 @@ const Transactions = () => {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Price <span className="text-red-500">*</span>
+                      {user?.role === 'Warehouse In Charge' && (
+                        <span className="text-xs text-gray-500 ml-2">(Read-only)</span>
+                      )}
                     </label>
                     <input
                       type="number"
@@ -371,7 +374,11 @@ const Transactions = () => {
                       step="0.01"
                       min="0"
                       required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      readOnly={user?.role === 'Warehouse In Charge'}
+                      disabled={user?.role === 'Warehouse In Charge'}
+                      className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 ${
+                        user?.role === 'Warehouse In Charge' ? 'bg-gray-100 cursor-not-allowed' : ''
+                      }`}
                     />
                   </div>
 

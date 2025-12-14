@@ -12,7 +12,7 @@ import {
   FaClock
 } from 'react-icons/fa';
 
-const Dashboard = () => {
+const Dashboard = ({ user }) => {
   const [stats, setStats] = useState({
     totalEmployees: 0,
     totalTransactions: 0,
@@ -198,31 +198,35 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white shadow-lg rounded-lg p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <FaWarehouse className="text-2xl text-yellow-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Inventory Value</p>
-              <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalInventoryValue)}</p>
-              <p className="text-xs text-gray-500 mt-1">{stats.totalInventoryItems} items</p>
+        {user?.role !== 'Warehouse In Charge' && (
+          <div className="bg-white shadow-lg rounded-lg p-6">
+            <div className="flex items-center">
+              <div className="p-3 bg-yellow-100 rounded-full">
+                <FaWarehouse className="text-2xl text-yellow-600" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Inventory Value</p>
+                <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.totalInventoryValue)}</p>
+                <p className="text-xs text-gray-500 mt-1">{stats.totalInventoryItems} items</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
-        <div className="bg-white shadow-lg rounded-lg p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-purple-100 rounded-full">
-              <FaDollarSign className="text-2xl text-purple-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Monthly Payroll</p>
-              <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.currentMonthPayroll)}</p>
-              <p className="text-xs text-gray-500 mt-1">Current month</p>
+        {user?.role !== 'Warehouse In Charge' && (
+          <div className="bg-white shadow-lg rounded-lg p-6">
+            <div className="flex items-center">
+              <div className="p-3 bg-purple-100 rounded-full">
+                <FaDollarSign className="text-2xl text-purple-600" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Monthly Payroll</p>
+                <p className="text-2xl font-bold text-gray-900">{formatCurrency(stats.currentMonthPayroll)}</p>
+                <p className="text-xs text-gray-500 mt-1">Current month</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="bg-white shadow-lg rounded-lg p-6">
           <div className="flex items-center">
@@ -237,18 +241,20 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white shadow-lg rounded-lg p-6">
-          <div className="flex items-center">
-            <div className="p-3 bg-indigo-100 rounded-full">
-              <FaUsers className="text-2xl text-indigo-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Active Users</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.activeUsers}</p>
-              <p className="text-xs text-gray-500 mt-1">System users</p>
+        {user?.role !== 'Warehouse In Charge' && (
+          <div className="bg-white shadow-lg rounded-lg p-6">
+            <div className="flex items-center">
+              <div className="p-3 bg-indigo-100 rounded-full">
+                <FaUsers className="text-2xl text-indigo-600" />
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Active Users</p>
+                <p className="text-2xl font-bold text-gray-900">{stats.activeUsers}</p>
+                <p className="text-xs text-gray-500 mt-1">System users</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="bg-white shadow-lg rounded-lg p-6">
           <div className="flex items-center">
@@ -354,25 +360,29 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg p-6 shadow-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-100 text-sm font-medium">Inventory Value</p>
-              <p className="text-2xl font-bold mt-2">{formatCurrency(stats.totalInventoryValue)}</p>
+        {user?.role !== 'Warehouse In Charge' && (
+          <div className="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg p-6 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-green-100 text-sm font-medium">Inventory Value</p>
+                <p className="text-2xl font-bold mt-2">{formatCurrency(stats.totalInventoryValue)}</p>
+              </div>
+              <FaWarehouse className="text-4xl text-green-200 opacity-50" />
             </div>
-            <FaWarehouse className="text-4xl text-green-200 opacity-50" />
           </div>
-        </div>
+        )}
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-lg p-6 shadow-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-purple-100 text-sm font-medium">Monthly Payroll</p>
-              <p className="text-2xl font-bold mt-2">{formatCurrency(stats.currentMonthPayroll)}</p>
+        {user?.role !== 'Warehouse In Charge' && (
+          <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-lg p-6 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-purple-100 text-sm font-medium">Monthly Payroll</p>
+                <p className="text-2xl font-bold mt-2">{formatCurrency(stats.currentMonthPayroll)}</p>
+              </div>
+              <FaDollarSign className="text-4xl text-purple-200 opacity-50" />
             </div>
-            <FaDollarSign className="text-4xl text-purple-200 opacity-50" />
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
