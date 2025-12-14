@@ -54,6 +54,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
           items: [
             { id: 'inventory', label: 'Manage Inventory', icon: FaWarehouse },
             { id: 'reports', label: 'Generate Reports', icon: FaFileAlt },
+            { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
           ]
         }
       ];
@@ -75,6 +76,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
             { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
             { id: 'employees', label: 'Manage Employee', icon: FaUsers },
             { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+            { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
           ]
         },
         {
@@ -103,6 +105,7 @@ const AdminDashboardFinal = ({ onLogout, user }) => {
             { id: 'payroll', label: 'Manage Payroll', icon: FaDollarSign },
             { id: 'employees', label: 'Manage Employee', icon: FaUsers },
             { id: 'attendance', label: 'Manage Attendance', icon: FaClock },
+            { id: 'holidays', label: 'Manage Holidays', icon: FaCalendar }
           ]
         },
       {
