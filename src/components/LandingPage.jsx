@@ -1,5 +1,5 @@
 import React from 'react'
-import { Button, Navbar, NavbarBrand, NavbarCollapse, NavbarLink, NavbarToggle, Card, Badge } from "flowbite-react";
+import { Button, Navbar, NavbarBrand, NavbarCollapse, NavbarLink, NavbarToggle, Card } from "flowbite-react";
 import { Link } from 'react-router-dom';
 import bgImage from '../assets/bg.jpg';
 import logo from '../assets/logo.png';
@@ -23,10 +23,10 @@ const LandingPage = () => {
         {/* Navigation */}
         <Navbar className="bg-white/95 backdrop-blur-sm shadow-lg sticky top-0 z-50 border-b border-gray-200">
           <NavbarBrand href="#" className="ml-4">
-            <div className="flex items-center space-x-2">
-              <img src={logo} alt="SKLBinc Logo" className="h-8 w-8 object-contain" />
-              <span className="self-center whitespace-nowrap text-2xl font-bold text-gray-900">
-                SKLBinc Construction
+            <div className="flex items-center space-x-3">
+              <img src={logo} alt="SKLBinc Logo" className="h-10 w-10 object-contain" />
+              <span className="self-center whitespace-nowrap text-3xl md:text-4xl font-bold bg-gradient-to-r from-yellow-500 to-yellow-600 text-transparent bg-clip-text">
+                SKLBInc Construction Services
               </span>
             </div>
           </NavbarBrand>
@@ -40,9 +40,6 @@ const LandingPage = () => {
             </NavbarLink>
             <NavbarLink href="#about" className="text-gray-700 hover:text-yellow-600 font-medium transition-colors">
               About
-            </NavbarLink>
-            <NavbarLink href="#contact" className="text-gray-700 hover:text-yellow-600 font-medium transition-colors">
-              Contact
             </NavbarLink>
             <Link to="/admin">
               <Button 
@@ -62,11 +59,9 @@ const LandingPage = () => {
               <div className="flex justify-center mb-6">
                 <img src={logo} alt="SKLBinc Logo" className="h-20 w-20 md:h-24 md:w-24 object-contain" />
               </div>
-              <Badge color="warning" size="lg" className="mb-6 text-lg px-4 py-2">
-                Professional Construction Services
-              </Badge>
+             
               <h1 className="text-5xl md:text-7xl font-bold text-yellow-400 mb-6 drop-shadow-2xl leading-tight">
-                SKLBinc Construction
+                SKLBInc Construction Services
               </h1>
               <h2 className="text-2xl md:text-4xl font-semibold text-white mb-8 drop-shadow-lg max-w-4xl mx-auto">
                 Your Trusted Partner for Quality Construction & Management Solutions
@@ -182,77 +177,6 @@ const LandingPage = () => {
                   Customer Satisfaction
                 </li>
               </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact" className="py-20 bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">Get In Touch</h2>
-            <p className="text-xl text-gray-300 max-w-3xl mx-auto">
-              Ready to start your next construction project? Contact us today for a free consultation.
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-2 gap-12">
-            <div>
-              <h3 className="text-2xl font-bold mb-6">Contact Information</h3>
-              <div className="space-y-4">
-                <div className="flex items-center">
-                  <span className="text-2xl mr-4">📞</span>
-                  <div>
-                    <div className="font-semibold">Phone</div>
-                    <div className="text-gray-300">(555) 123-4567</div>
-                  </div>
-                </div>
-                <div className="flex items-center">
-                  <span className="text-2xl mr-4">✉️</span>
-                  <div>
-                    <div className="font-semibold">Email</div>
-                    <div className="text-gray-300">info@sklbinc.com</div>
-                  </div>
-                </div>
-                <div className="flex items-center">
-                  <span className="text-2xl mr-4">📍</span>
-                  <div>
-                    <div className="font-semibold">Address</div>
-                    <div className="text-gray-300">123 Construction Ave<br />Building City, BC 12345</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div>
-              <h3 className="text-2xl font-bold mb-6">Send us a Message</h3>
-              <form className="space-y-4">
-                <div>
-                  <input 
-                    type="text" 
-                    placeholder="Your Name" 
-                    className="w-full px-4 py-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
-                  />
-                </div>
-                <div>
-                  <input 
-                    type="email" 
-                    placeholder="Your Email" 
-                    className="w-full px-4 py-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
-                  />
-                </div>
-                <div>
-                  <textarea 
-                    placeholder="Your Message" 
-                    rows="4"
-                    className="w-full px-4 py-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
-                  ></textarea>
-                </div>
-                <Button size="lg" className="w-full bg-yellow-600 hover:bg-yellow-700">
-                  Send Message
-                </Button>
-              </form>
             </div>
           </div>
         </div>
