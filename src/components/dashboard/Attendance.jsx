@@ -98,7 +98,20 @@ const Attendance = () => {
 
   const handleInputChange = (employeeId, type, value) => {
     // Allow only numbers and decimal point
-    const numericValue = value.replace(/[^0-9.]/g, '');
+    // Remove all non-numeric characters except decimal point
+    let numericValue = value.replace(/[^0-9.]/g, '');
+    
+    // Ensure only one decimal point
+    const parts = numericValue.split('.');
+    if (parts.length > 2) {
+      numericValue = parts[0] + '.' + parts.slice(1).join('');
+    }
+    
+    // Limit to 2 decimal places
+    if (parts.length === 2 && parts[1].length > 2) {
+      numericValue = parts[0] + '.' + parts[1].substring(0, 2);
+    }
+    
     setAttendanceData(prev => ({
       ...prev,
       [employeeId]: {
@@ -584,41 +597,45 @@ const Attendance = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-center bg-green-50">
                       <input
                         type="text"
+                        inputMode="decimal"
                         value={attendanceData[employee.id]?.rt || ''}
                         onChange={(e) => handleInputChange(employee.id, 'rt', e.target.value)}
                         onBlur={() => handleSaveAttendance(employee.id, 'rt')}
                         placeholder="0.0"
-                        className="w-20 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
+                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 placeholder:text-gray-400"
                       />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center bg-blue-50">
                       <input
                         type="text"
+                        inputMode="decimal"
                         value={attendanceData[employee.id]?.ot || ''}
                         onChange={(e) => handleInputChange(employee.id, 'ot', e.target.value)}
                         onBlur={() => handleSaveAttendance(employee.id, 'ot')}
                         placeholder="0.0"
-                        className="w-20 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400"
                       />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center bg-red-50">
                       <input
                         type="text"
+                        inputMode="decimal"
                         value={attendanceData[employee.id]?.np || ''}
                         onChange={(e) => handleInputChange(employee.id, 'np', e.target.value)}
                         onBlur={() => handleSaveAttendance(employee.id, 'np')}
                         placeholder="0.0"
-                        className="w-20 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
+                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 placeholder:text-gray-400"
                       />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center bg-yellow-50">
                       <input
                         type="text"
+                        inputMode="decimal"
                         value={attendanceData[employee.id]?.hh || ''}
                         onChange={(e) => handleInputChange(employee.id, 'hh', e.target.value)}
                         onBlur={() => handleSaveAttendance(employee.id, 'hh')}
                         placeholder="0.0"
-                        className="w-20 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                        className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 placeholder:text-gray-400"
                       />
                     </td>
                   </tr>
