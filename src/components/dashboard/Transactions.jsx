@@ -9,11 +9,14 @@ const Transactions = () => {
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [formData, setFormData] = useState({
     materials: '',
+    code: '',
     category: '',
     unit: '',
     status: '',
     price: '',
     quantity: '',
+    requestedBy: '',
+    receivedBy: '',
     dateTransaction: new Date().toISOString().split('T')[0]
   });
 
@@ -65,11 +68,14 @@ const Transactions = () => {
 
       setFormData({
         materials: '',
+        code: '',
         category: '',
         unit: '',
         status: '',
         price: '',
         quantity: '',
+        requestedBy: '',
+        receivedBy: '',
         dateTransaction: new Date().toISOString().split('T')[0]
       });
       setEditingTransaction(null);
@@ -84,12 +90,15 @@ const Transactions = () => {
   const handleEdit = (transaction) => {
     setEditingTransaction(transaction);
     setFormData({
-      materials: transaction.materials,
+      materials: transaction.materials || '',
+      code: transaction.code || '',
       category: transaction.category,
       unit: transaction.unit,
       status: transaction.status,
       price: transaction.price.toString(),
       quantity: transaction.quantity.toString(),
+      requestedBy: transaction.requestedBy || '',
+      receivedBy: transaction.receivedBy || '',
       dateTransaction: transaction.dateTransaction
     });
     setShowModal(true);
@@ -150,6 +159,9 @@ const Transactions = () => {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Code
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Materials
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -168,6 +180,12 @@ const Transactions = () => {
                     Quantity
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Requested By
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Received By
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Date Transaction
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -178,13 +196,16 @@ const Transactions = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="px-6 py-4 text-center text-gray-500">
+                    <td colSpan="11" className="px-6 py-4 text-center text-gray-500">
                       No transactions found. Click "Add Transaction" to create one.
                     </td>
                   </tr>
                 ) : (
                   transactions.map((transaction) => (
                     <tr key={transaction.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        {transaction.code || '-'}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                         {transaction.materials}
                       </td>
@@ -208,6 +229,12 @@ const Transactions = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {transaction.quantity}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {transaction.requestedBy || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {transaction.receivedBy || '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {new Date(transaction.dateTransaction).toLocaleDateString()}
@@ -249,6 +276,21 @@ const Transactions = () => {
               </h3>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Code <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="code"
+                      value={formData.code}
+                      onChange={handleChange}
+                      placeholder="Enter material code"
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Materials <span className="text-red-500">*</span>
@@ -345,6 +387,36 @@ const Transactions = () => {
                       placeholder="0"
                       step="0.01"
                       min="0"
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Requested By <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="requestedBy"
+                      value={formData.requestedBy}
+                      onChange={handleChange}
+                      placeholder="Enter requester name"
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Received By <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="receivedBy"
+                      value={formData.receivedBy}
+                      onChange={handleChange}
+                      placeholder="Enter receiver name"
                       required
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
                     />
