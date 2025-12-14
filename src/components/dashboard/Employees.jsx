@@ -9,12 +9,27 @@ const Employees = () => {
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [formData, setFormData] = useState({
     employeeName: '',
+    employeeId: '',
     gender: '',
     dateOfBirth: '',
     age: '',
     maritalStatus: '',
     department: '',
-    dateHired: new Date().toISOString().split('T')[0]
+    dateHired: new Date().toISOString().split('T')[0],
+    contactNumber: '',
+    ssNumber: '',
+    pagibigNumber: '',
+    // Job Information
+    position: '',
+    jobTitle: '',
+    // Emergency Contact
+    emergencyContactName: '',
+    emergencyContactRelationship: '',
+    emergencyContactPhone: '',
+    // History Projects
+    historyProjects: '',
+    // Other Beneficiaries
+    otherBeneficiaries: ''
   });
 
   useEffect(() => {
@@ -80,12 +95,23 @@ const Employees = () => {
 
       setFormData({
         employeeName: '',
+        employeeId: '',
         gender: '',
         dateOfBirth: '',
         age: '',
         maritalStatus: '',
         department: '',
-        dateHired: new Date().toISOString().split('T')[0]
+        dateHired: new Date().toISOString().split('T')[0],
+        contactNumber: '',
+        ssNumber: '',
+        pagibigNumber: '',
+        position: '',
+        jobTitle: '',
+        emergencyContactName: '',
+        emergencyContactRelationship: '',
+        emergencyContactPhone: '',
+        historyProjects: '',
+        otherBeneficiaries: ''
       });
       setEditingEmployee(null);
       setShowModal(false);
@@ -99,13 +125,24 @@ const Employees = () => {
   const handleEdit = (employee) => {
     setEditingEmployee(employee);
     setFormData({
-      employeeName: employee.employeeName,
-      gender: employee.gender,
-      dateOfBirth: employee.dateOfBirth,
-      age: employee.age.toString(),
-      maritalStatus: employee.maritalStatus,
-      department: employee.department,
-      dateHired: employee.dateHired
+      employeeName: employee.employeeName || '',
+      employeeId: employee.employeeId || '',
+      gender: employee.gender || '',
+      dateOfBirth: employee.dateOfBirth || '',
+      age: employee.age ? employee.age.toString() : '',
+      maritalStatus: employee.maritalStatus || '',
+      department: employee.department || '',
+      dateHired: employee.dateHired || new Date().toISOString().split('T')[0],
+      contactNumber: employee.contactNumber || '',
+      ssNumber: employee.ssNumber || '',
+      pagibigNumber: employee.pagibigNumber || '',
+      position: employee.position || '',
+      jobTitle: employee.jobTitle || '',
+      emergencyContactName: employee.emergencyContactName || '',
+      emergencyContactRelationship: employee.emergencyContactRelationship || '',
+      emergencyContactPhone: employee.emergencyContactPhone || '',
+      historyProjects: employee.historyProjects || '',
+      otherBeneficiaries: employee.otherBeneficiaries || ''
     });
     setShowModal(true);
   };
@@ -157,19 +194,16 @@ const Employees = () => {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Employee ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Employee Name
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Gender
+                    Contact Number
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Date of Birth
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Age
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Marital Status
+                    Position
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Department
@@ -185,7 +219,7 @@ const Employees = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {employees.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="px-6 py-4 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
                       No employees found. Click "Add Employee" to create one.
                     </td>
                   </tr>
@@ -193,19 +227,16 @@ const Employees = () => {
                   employees.map((employee) => (
                     <tr key={employee.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        {employee.employeeId || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                         {employee.employeeName}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {employee.gender}
+                        {employee.contactNumber || '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(employee.dateOfBirth).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {employee.age}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {employee.maritalStatus}
+                        {employee.position || employee.jobTitle || '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -227,7 +258,7 @@ const Employees = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(employee.dateHired).toLocaleDateString()}
+                        {employee.dateHired ? new Date(employee.dateHired).toLocaleDateString() : '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex space-x-2">
@@ -259,27 +290,45 @@ const Employees = () => {
       {/* Employee Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+          <div className="relative top-10 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-md bg-white mb-10">
             <div className="mt-3">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
                 {editingEmployee ? 'Edit Employee' : 'Add New Employee'}
               </h3>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Employee Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="employeeName"
-                      value={formData.employeeName}
-                      onChange={handleChange}
-                      placeholder="Enter employee name"
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                    />
-                  </div>
+              <form onSubmit={handleSubmit} className="space-y-6 max-h-[80vh] overflow-y-auto pr-2">
+                {/* Basic Information Section */}
+                <div className="border-b pb-4">
+                  <h4 className="text-md font-semibold text-gray-800 mb-3">Basic Information</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Employee ID <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="employeeId"
+                        value={formData.employeeId}
+                        onChange={handleChange}
+                        placeholder="Enter employee ID"
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Employee Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="employeeName"
+                        value={formData.employeeName}
+                        onChange={handleChange}
+                        placeholder="Enter employee name"
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -371,7 +420,7 @@ const Employees = () => {
                     </select>
                   </div>
 
-                  <div className="md:col-span-2">
+                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Date Hired <span className="text-red-500">*</span>
                     </label>
@@ -385,8 +434,188 @@ const Employees = () => {
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Contact Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      name="contactNumber"
+                      value={formData.contactNumber}
+                      onChange={handleChange}
+                      placeholder="Enter contact number"
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                  </div>
                 </div>
-                <div className="flex space-x-3 mt-6">
+
+                {/* Job Information Section */}
+                <div className="border-b pb-4">
+                  <h4 className="text-md font-semibold text-gray-800 mb-3">Job Information</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Position <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="position"
+                        value={formData.position}
+                        onChange={handleChange}
+                        placeholder="Enter position (e.g., Foreman, Worker)"
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Job Title
+                      </label>
+                      <input
+                        type="text"
+                        name="jobTitle"
+                        value={formData.jobTitle}
+                        onChange={handleChange}
+                        placeholder="Enter job title"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Government IDs Section */}
+                <div className="border-b pb-4">
+                  <h4 className="text-md font-semibold text-gray-800 mb-3">Government IDs</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        SS Number (Social Security)
+                      </label>
+                      <input
+                        type="text"
+                        name="ssNumber"
+                        value={formData.ssNumber}
+                        onChange={handleChange}
+                        placeholder="Enter SS number"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Pag-ibig Number
+                      </label>
+                      <input
+                        type="text"
+                        name="pagibigNumber"
+                        value={formData.pagibigNumber}
+                        onChange={handleChange}
+                        placeholder="Enter Pag-ibig number"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Emergency Contact Section */}
+                <div className="border-b pb-4">
+                  <h4 className="text-md font-semibold text-gray-800 mb-3">Emergency Contact</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Emergency Contact Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="emergencyContactName"
+                        value={formData.emergencyContactName}
+                        onChange={handleChange}
+                        placeholder="Enter emergency contact name"
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Relationship <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        name="emergencyContactRelationship"
+                        value={formData.emergencyContactRelationship}
+                        onChange={handleChange}
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      >
+                        <option value="">Select Relationship</option>
+                        <option value="Spouse">Spouse</option>
+                        <option value="Parent">Parent</option>
+                        <option value="Sibling">Sibling</option>
+                        <option value="Child">Child</option>
+                        <option value="Relative">Relative</option>
+                        <option value="Friend">Friend</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Emergency Contact Phone <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="tel"
+                        name="emergencyContactPhone"
+                        value={formData.emergencyContactPhone}
+                        onChange={handleChange}
+                        placeholder="Enter emergency contact phone number"
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* History Projects Section */}
+                <div className="border-b pb-4">
+                  <h4 className="text-md font-semibold text-gray-800 mb-3">History Projects</h4>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Project History
+                    </label>
+                    <textarea
+                      name="historyProjects"
+                      value={formData.historyProjects}
+                      onChange={handleChange}
+                      placeholder="Enter project history (comma-separated or one per line)"
+                      rows="4"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Other Beneficiaries Section */}
+                <div className="pb-4">
+                  <h4 className="text-md font-semibold text-gray-800 mb-3">Other Beneficiaries</h4>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Beneficiaries Information
+                    </label>
+                    <textarea
+                      name="otherBeneficiaries"
+                      value={formData.otherBeneficiaries}
+                      onChange={handleChange}
+                      placeholder="Enter beneficiaries information (name, relationship, etc.)"
+                      rows="4"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex space-x-3 mt-6 pt-4 border-t">
                   <button
                     type="submit"
                     className="flex-1 bg-yellow-600 text-white py-2 px-4 rounded-md hover:bg-yellow-700 transition-colors"
