@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { collection, getDocs, query, where, addDoc, updateDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../../firebase.js';
-import { FaSave, FaDollarSign, FaFilePdf, FaDownload } from 'react-icons/fa';
+import { FaFilePdf, FaDownload, FaFileExcel } from 'react-icons/fa';
 import { usePDF } from 'react-to-pdf';
+import * as XLSX from 'xlsx';
 import logo from '../../assets/logo.png';
 
 const Payroll = () => {
@@ -15,6 +16,11 @@ const Payroll = () => {
   const [employeeRates, setEmployeeRates] = useState({});
   const [payrollCalculations, setPayrollCalculations] = useState({});
   const [loading, setLoading] = useState(false);
+  const [deductionRates, setDeductionRates] = useState({
+    sss: 0.11,      // 11% of monthly salary (capped)
+    philhealth: 0.03, // 3% of monthly salary (capped)
+    pagibig: 0.02    // 2% of monthly salary (capped)
+  });
   const { toPDF, targetRef } = usePDF({
     filename: `Payroll_Report_${payrollPeriod.startDate}_${payrollPeriod.endDate}.pdf`,
     page: {
@@ -98,6 +104,37 @@ const Payroll = () => {
     return (hourlyRate * 0.10) * nightHours;
   };
 
+  // Helper function to calculate deductions
+  const calculateDeductions = (grossPay, dailyRate) => {
+    // Calculate days in payroll period
+    const daysInPeriod = payrollPeriod.endDate && payrollPeriod.startDate ? 
+      Math.ceil((new Date(payrollPeriod.endDate) - new Date(payrollPeriod.startDate)) / (1000 * 60 * 60 * 24)) + 1 : 1;
+    
+    // Calculate monthly equivalent (assuming 26 working days per month)
+    const monthlyGrossPay = (grossPay / daysInPeriod) * 26;
+    
+    // SSS: 11% of monthly salary, capped at 800 per month
+    const sssMonthly = Math.min(monthlyGrossPay * deductionRates.sss, 800);
+    const sssDaily = (sssMonthly / 26) * daysInPeriod;
+    
+    // Philhealth: 3% of monthly salary, capped at 300 per month
+    const philhealthMonthly = Math.min(monthlyGrossPay * deductionRates.philhealth, 300);
+    const philhealthDaily = (philhealthMonthly / 26) * daysInPeriod;
+    
+    // Pag-ibig: 2% of monthly salary, capped at 100 per month
+    const pagibigMonthly = Math.min(monthlyGrossPay * deductionRates.pagibig, 100);
+    const pagibigDaily = (pagibigMonthly / 26) * daysInPeriod;
+    
+    const totalDeductions = sssDaily + philhealthDaily + pagibigDaily;
+    
+    return {
+      sss: sssDaily,
+      philhealth: philhealthDaily,
+      pagibig: pagibigDaily,
+      total: totalDeductions
+    };
+  };
+
   const calculatePayroll = async () => {
     try {
       setLoading(true);
@@ -158,17 +195,27 @@ const Payroll = () => {
           switch (att.attendanceType) {
             case 'RT':
               rtHours += hours;
-              // Check if night shift (assuming night hours are tracked separately or in remarks)
-              // For now, we'll need to add night shift tracking later
+              // Check if night shift hours are in remarks or separate field
+              if (att.nightHours) {
+                nightHours += parseFloat(att.nightHours) || 0;
+              }
               break;
             case 'OT':
               otHours += hours;
+              // OT can also have night hours
+              if (att.nightHours) {
+                nightHours += parseFloat(att.nightHours) || 0;
+              }
               break;
             case 'NP':
               npHours += hours;
               break;
             case 'HH':
               hhHours += hours;
+              break;
+            case 'NSD':
+              // If NSD is tracked as separate attendance type
+              nightHours += hours;
               break;
           }
         });
@@ -191,24 +238,42 @@ const Payroll = () => {
         // Step 4: Calculate night differential (10% of hourly rate for night hours)
         const nightDifferential = calculateNightDifferential(hourlyRate, nightHours);
 
-        // Step 5: Calculate half day pay
+        // Step 5: Calculate half day pay (HH - Half Day)
         const halfDayPay = hhHours * hourlyRate * 0.5;
 
-        // Step 6: Calculate total daily wage
-        const totalPay = regularPay + overtimePay + nightDifferential + halfDayPay;
+        // Step 6: Calculate Holiday Hours pay (HH - Holiday Hours, paid at regular rate)
+        const holidayPay = 0; // HH is already handled as half day, adjust if needed
+
+        // Step 7: Calculate gross pay (total before deductions)
+        const grossPay = regularPay + overtimePay + nightDifferential + halfDayPay;
+
+        // Step 8: Calculate deductions
+        const deductions = calculateDeductions(grossPay, dailyRate);
+
+        // Step 9: Calculate net pay (after deductions)
+        const netPay = Math.max(0, grossPay - deductions.total);
 
         calculations[employee.id] = {
           rtHours: rtHours.toFixed(2),
           otHours: otHours.toFixed(2),
           npHours: npHours.toFixed(2),
           hhHours: hhHours.toFixed(2),
+          nightHours: nightHours.toFixed(2),
           totalHours: totalHours.toFixed(2),
-          regularPay: regularPay.toFixed(2),
-          overtimePay: overtimePay.toFixed(2),
-          nightDifferential: nightDifferential.toFixed(2),
-          halfDayPay: halfDayPay.toFixed(2),
-          totalPay: totalPay.toFixed(2),
-          hourlyRate: hourlyRate.toFixed(2)
+          regularPay: parseFloat(regularPay.toFixed(2)),
+          overtimePay: parseFloat(overtimePay.toFixed(2)),
+          nightDifferential: parseFloat(nightDifferential.toFixed(2)),
+          halfDayPay: parseFloat(halfDayPay.toFixed(2)),
+          grossPay: parseFloat(grossPay.toFixed(2)),
+          deductions: {
+            sss: parseFloat(deductions.sss.toFixed(2)),
+            philhealth: parseFloat(deductions.philhealth.toFixed(2)),
+            pagibig: parseFloat(deductions.pagibig.toFixed(2)),
+            total: parseFloat(deductions.total.toFixed(2))
+          },
+          netPay: parseFloat(netPay.toFixed(2)),
+          hourlyRate: parseFloat(hourlyRate.toFixed(2)),
+          dailyRate: dailyRate
         };
       });
 
@@ -220,36 +285,7 @@ const Payroll = () => {
     }
   };
 
-  const handleRateChange = async (employeeId, value) => {
-    // Allow only numbers and decimal point
-    const numericValue = value.replace(/[^0-9.]/g, '');
-    setEmployeeRates(prev => ({
-      ...prev,
-      [employeeId]: numericValue
-    }));
-
-    // Auto-save rate
-    try {
-      const rateData = {
-        employeeId: employeeId,
-        rate: parseFloat(numericValue) || 0,
-        updatedAt: new Date().toISOString()
-      };
-
-      // Check if rate exists
-      const ratesRef = collection(db, 'employeeRates');
-      const q = query(ratesRef, where('employeeId', '==', employeeId));
-      const querySnapshot = await getDocs(q);
-
-      if (!querySnapshot.empty) {
-        await updateDoc(doc(db, 'employeeRates', querySnapshot.docs[0].id), rateData);
-      } else {
-        await addDoc(collection(db, 'employeeRates'), rateData);
-      }
-    } catch (error) {
-      console.error('Error saving rate:', error);
-    }
-  };
+  // Removed handleRateChange - rates are now read-only and come from employeeRates collection
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
@@ -261,8 +297,78 @@ const Payroll = () => {
 
   const calculateTotalPayroll = () => {
     return Object.values(payrollCalculations).reduce((sum, calc) => {
-      return sum + parseFloat(calc.totalPay || 0);
+      return sum + parseFloat(calc.grossPay || calc.totalPay || 0);
     }, 0).toFixed(2);
+  };
+
+  const calculateTotalNetPayroll = () => {
+    return Object.values(payrollCalculations).reduce((sum, calc) => {
+      return sum + parseFloat(calc.netPay || 0);
+    }, 0).toFixed(2);
+  };
+
+  const calculateTotalDeductions = () => {
+    return Object.values(payrollCalculations).reduce((sum, calc) => {
+      return sum + parseFloat(calc.deductions?.total || 0);
+    }, 0).toFixed(2);
+  };
+
+  const exportToExcel = () => {
+    const payrollData = employees
+      .filter(emp => payrollCalculations[emp.id] && parseFloat(payrollCalculations[emp.id].grossPay || payrollCalculations[emp.id].totalPay || 0) > 0)
+      .map(employee => {
+        const calc = payrollCalculations[employee.id];
+        return {
+          'Employee Name': employee.employeeName,
+          'Employee ID': employee.employeeId || '',
+          'Daily Rate': parseFloat(calc.dailyRate || employeeRates[employee.id] || 0),
+          'Hourly Rate': parseFloat(calc.hourlyRate || 0),
+          'RT Hours': parseFloat(calc.rtHours || 0),
+          'OT Hours': parseFloat(calc.otHours || 0),
+          'HH Hours': parseFloat(calc.hhHours || 0),
+          'NSD Hours': parseFloat(calc.nightHours || 0),
+          'Total Hours': parseFloat(calc.totalHours || 0),
+          'Regular Pay': parseFloat(calc.regularPay || 0),
+          'Overtime Pay': parseFloat(calc.overtimePay || 0),
+          'Night Differential (NSD)': parseFloat(calc.nightDifferential || 0),
+          'Half Day Pay': parseFloat(calc.halfDayPay || 0),
+          'Gross Pay': parseFloat(calc.grossPay || calc.totalPay || 0),
+          'SSS Deduction': parseFloat(calc.deductions?.sss || 0),
+          'Philhealth Deduction': parseFloat(calc.deductions?.philhealth || 0),
+          'Pag-ibig Deduction': parseFloat(calc.deductions?.pagibig || 0),
+          'Total Deductions': parseFloat(calc.deductions?.total || 0),
+          'Net Pay': parseFloat(calc.netPay || 0)
+        };
+      });
+
+    const ws = XLSX.utils.json_to_sheet(payrollData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Payroll');
+    
+    // Set column widths
+    ws['!cols'] = [
+      { wch: 20 }, // Employee Name
+      { wch: 15 }, // Employee ID
+      { wch: 12 }, // Daily Rate
+      { wch: 12 }, // Hourly Rate
+      { wch: 10 }, // RT Hours
+      { wch: 10 }, // OT Hours
+      { wch: 10 }, // HH Hours
+      { wch: 10 }, // NSD Hours
+      { wch: 10 }, // Total Hours
+      { wch: 12 }, // Regular Pay
+      { wch: 12 }, // Overtime Pay
+      { wch: 20 }, // Night Differential
+      { wch: 12 }, // Half Day Pay
+      { wch: 12 }, // Gross Pay
+      { wch: 15 }, // SSS Deduction
+      { wch: 18 }, // Philhealth Deduction
+      { wch: 18 }, // Pag-ibig Deduction
+      { wch: 15 }, // Total Deductions
+      { wch: 12 }  // Net Pay
+    ];
+
+    XLSX.writeFile(wb, `Payroll_Report_${payrollPeriod.startDate}_${payrollPeriod.endDate}.xlsx`);
   };
 
   const exportToPDF = () => {
@@ -270,7 +376,7 @@ const Payroll = () => {
   };
 
   const payrollDataForPDF = employees
-    .filter(emp => payrollCalculations[emp.id] && parseFloat(payrollCalculations[emp.id].totalPay) > 0);
+    .filter(emp => payrollCalculations[emp.id] && parseFloat(payrollCalculations[emp.id].grossPay || payrollCalculations[emp.id].totalPay || 0) > 0);
 
   return (
     <div className="space-y-6">
@@ -283,20 +389,40 @@ const Payroll = () => {
             </h2>
             <p className="text-sm text-gray-600 mt-1">Calculate employee payroll based on attendance</p>
           </div>
-          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-4">
             <div className="text-right">
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-xl font-bold text-green-600">
                 {formatCurrency(calculateTotalPayroll())}
               </div>
-              <p className="text-sm text-gray-500">Total Payroll</p>
+              <p className="text-xs text-gray-500">Gross Pay</p>
+            </div>
+            <div className="text-right">
+              <div className="text-xl font-bold text-red-600">
+                {formatCurrency(calculateTotalDeductions())}
+              </div>
+              <p className="text-xs text-gray-500">Total Deductions</p>
+            </div>
+            <div className="text-right">
+              <div className="text-2xl font-bold text-blue-600">
+                {formatCurrency(calculateTotalNetPayroll())}
+              </div>
+              <p className="text-sm text-gray-500">Net Pay</p>
             </div>
             <button
               onClick={exportToPDF}
               disabled={loading || employees.length === 0 || Object.keys(payrollCalculations).length === 0}
               className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <FaDownload className="text-sm" />
-              <span>Export to PDF</span>
+              <FaFilePdf className="text-sm" />
+              <span>Export PDF</span>
+            </button>
+            <button
+              onClick={exportToExcel}
+              disabled={loading || employees.length === 0 || Object.keys(payrollCalculations).length === 0}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FaFileExcel className="text-sm" />
+              <span>Export Excel</span>
             </button>
           </div>
         </div>
@@ -322,47 +448,57 @@ const Payroll = () => {
             </div>
 
             {/* Table */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', fontSize: '10px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px', fontSize: '9px' }}>
               <thead>
                 <tr style={{ backgroundColor: '#fbbf24', color: '#000' }}>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left', fontWeight: 'bold' }}>Employee Name</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Daily Rate</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Hourly Rate</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>RT</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>HH</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Hrs</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Regular Pay</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT Pay</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>NSD</th>
-                  <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Total Pay</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'left', fontWeight: 'bold' }}>Employee</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Daily Rate</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>RT</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>HH</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>NSD</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Regular</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>OT Pay</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>NSD Pay</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Gross</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>SSS</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Philhealth</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Pag-ibig</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Deductions</th>
+                  <th style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>Net Pay</th>
                 </tr>
               </thead>
               <tbody>
                 {payrollDataForPDF.map((employee, index) => {
                   const calc = payrollCalculations[employee.id];
-                  const rate = parseFloat(employeeRates[employee.id] || 0);
                   return (
                     <tr key={employee.id} style={{ backgroundColor: index % 2 === 0 ? '#fff' : '#f9fafb' }}>
-                      <td style={{ padding: '6px', border: '1px solid #ddd' }}>{employee.employeeName}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(rate)}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(parseFloat(calc.hourlyRate || 0))}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.rtHours}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.otHours}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.hhHours}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.totalHours}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.regularPay)}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.overtimePay)}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.nightDifferential || 0)}</td>
-                      <td style={{ padding: '6px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold', color: '#059669' }}>{formatCurrency(calc.totalPay)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd' }}>{employee.employeeName}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.dailyRate || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.rtHours}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.otHours}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.hhHours}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{calc.nightHours || 0}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.regularPay || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.overtimePay || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.nightDifferential || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold' }}>{formatCurrency(calc.grossPay || calc.totalPay || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.deductions?.sss || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.deductions?.philhealth || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right' }}>{formatCurrency(calc.deductions?.pagibig || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold', color: '#dc2626' }}>{formatCurrency(calc.deductions?.total || 0)}</td>
+                      <td style={{ padding: '5px', border: '1px solid #ddd', textAlign: 'right', fontWeight: 'bold', color: '#059669' }}>{formatCurrency(calc.netPay || 0)}</td>
                     </tr>
                   );
                 })}
               </tbody>
               <tfoot>
                 <tr style={{ backgroundColor: '#e5e7eb', fontWeight: 'bold' }}>
-                  <td colSpan="10" style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>Grand Total:</td>
-                  <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', color: '#059669' }}>{formatCurrency(calculateTotalPayroll())}</td>
+                  <td colSpan="9" style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}>Grand Total:</td>
+                  <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', color: '#000' }}>{formatCurrency(calculateTotalPayroll())}</td>
+                  <td colSpan="3" style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right' }}></td>
+                  <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', color: '#dc2626' }}>{formatCurrency(calculateTotalDeductions())}</td>
+                  <td style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'right', color: '#059669' }}>{formatCurrency(calculateTotalNetPayroll())}</td>
                 </tr>
               </tfoot>
             </table>
@@ -372,7 +508,9 @@ const Payroll = () => {
               <h3 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '10px', color: '#059669' }}>Summary</h3>
               <div style={{ fontSize: '12px' }}>
                 <div><strong>Total Employees:</strong> {payrollDataForPDF.length}</div>
-                <div><strong>Total Payroll:</strong> {formatCurrency(calculateTotalPayroll())}</div>
+                <div><strong>Gross Pay:</strong> {formatCurrency(calculateTotalPayroll())}</div>
+                <div><strong>Total Deductions:</strong> {formatCurrency(calculateTotalDeductions())}</div>
+                <div><strong>Net Pay:</strong> {formatCurrency(calculateTotalNetPayroll())}</div>
               </div>
             </div>
           </div>
@@ -435,23 +573,41 @@ const Payroll = () => {
                   Overtime Pay
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-purple-50">
-                  Night Diff (NSD)
+                  NSD Hours
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-purple-50">
+                  NSD Pay
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-green-100">
-                  Total Pay
+                  Gross Pay
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-red-50">
+                  SSS
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-red-50">
+                  Philhealth
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-red-50">
+                  Pag-ibig
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-red-100">
+                  Total Deductions
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-blue-100">
+                  Net Pay
                 </th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="16" className="px-6 py-4 text-center text-gray-500">
                     Calculating payroll...
                   </td>
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="16" className="px-6 py-4 text-center text-gray-500">
                     No employees found. Please add employees first.
                   </td>
                 </tr>
@@ -461,12 +617,17 @@ const Payroll = () => {
                     rtHours: 0,
                     otHours: 0,
                     hhHours: 0,
+                    nightHours: 0,
                     totalHours: 0,
                     regularPay: 0,
                     overtimePay: 0,
                     nightDifferential: 0,
-                    totalPay: 0,
-                    hourlyRate: 0
+                    halfDayPay: 0,
+                    grossPay: 0,
+                    deductions: { sss: 0, philhealth: 0, pagibig: 0, total: 0 },
+                    netPay: 0,
+                    hourlyRate: 0,
+                    dailyRate: 0
                   };
 
                   return (
@@ -474,14 +635,8 @@ const Payroll = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                         {employee.employeeName}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
-                        <input
-                          type="text"
-                          value={employeeRates[employee.id] || ''}
-                          onChange={(e) => handleRateChange(employee.id, e.target.value)}
-                          placeholder="0.00"
-                          className="w-24 px-2 py-1 text-center border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                        />
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-600 bg-gray-50">
+                        {calculation.dailyRate ? formatCurrency(calculation.dailyRate) : (employeeRates[employee.id] ? formatCurrency(parseFloat(employeeRates[employee.id])) : '-')}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-600">
                         {calculation.hourlyRate ? formatCurrency(parseFloat(calculation.hourlyRate)) : '-'}
@@ -505,10 +660,28 @@ const Payroll = () => {
                         {formatCurrency(calculation.overtimePay)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-purple-50">
+                        {calculation.nightHours || 0}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-purple-50">
                         {formatCurrency(calculation.nightDifferential)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-bold text-green-700 bg-green-50">
-                        {formatCurrency(calculation.totalPay)}
+                        {formatCurrency(calculation.grossPay || calculation.totalPay)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-red-50">
+                        {formatCurrency(calculation.deductions?.sss || 0)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-red-50">
+                        {formatCurrency(calculation.deductions?.philhealth || 0)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 bg-red-50">
+                        {formatCurrency(calculation.deductions?.pagibig || 0)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-bold text-red-700 bg-red-100">
+                        {formatCurrency(calculation.deductions?.total || 0)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-bold text-blue-700 bg-blue-50">
+                        {formatCurrency(calculation.netPay || 0)}
                       </td>
                     </tr>
                   );
@@ -518,11 +691,18 @@ const Payroll = () => {
             {employees.length > 0 && Object.keys(payrollCalculations).length > 0 && (
               <tfoot className="bg-gray-100">
                 <tr>
-                  <td colSpan="9" className="px-6 py-3 text-right text-sm font-bold text-gray-900">
+                  <td colSpan="10" className="px-6 py-3 text-right text-sm font-bold text-gray-900">
                     Grand Total:
                   </td>
                   <td className="px-6 py-3 text-center text-sm font-bold text-green-700">
                     {formatCurrency(calculateTotalPayroll())}
+                  </td>
+                  <td colSpan="3" className="px-6 py-3"></td>
+                  <td className="px-6 py-3 text-center text-sm font-bold text-red-700">
+                    {formatCurrency(calculateTotalDeductions())}
+                  </td>
+                  <td className="px-6 py-3 text-center text-sm font-bold text-blue-700">
+                    {formatCurrency(calculateTotalNetPayroll())}
                   </td>
                 </tr>
               </tfoot>
